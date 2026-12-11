@@ -122,3 +122,44 @@ def test_language_registry_loads_available_models(setup: dict) -> None:
     assert [lang.code for lang in found] == ["asl", "isl"]
     recs, errors = load_recognizers(found)
     assert list(recs) == ["asl"] and list(errors) == ["isl"]
+
+
+def test_kaggle_import_reads_zip_without_unzipping(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+    import zipfile
+
+    rows = {
+        "frame": [0, 0, 1],
+        "type": ["right_hand", "pose", "right_hand"],
+        "landmark_index": [0, 11, 0],
+        "x": [0.5, 0.4, 0.6],
+        "y": [0.5, 0.6, 0.5],
+        "z": [0.0, 0.0, 0.0],
+    }
+    pq.write_table(pa.table(rows), tmp_path / "1.parquet")
+    z = tmp_path / "asl-signs.zip"
+    with zipfile.ZipFile(z, "w") as zf:
+        zf.writestr(
+            "train.csv",
+            "path,participant_id,sequence_id,sign\n" "train_landmark_files/7/1.parquet,7,1,TV\n",
+        )
+        zf.write(tmp_path / "1.parquet", "train_landmark_files/7/1.parquet")
+    out = tmp_path / "out"
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "data.import_kaggle_asl",
+            "--input",
+            str(z),
+            "--output",
+            str(out),
+            "--workers",
+            "1",
+        ],
+        check=True,
+        capture_output=True,
+    )
+    (s,) = read_manifest(out / "manifest.csv")
+    assert (s.gloss, s.signer_id, s.n_frames) == ("tv", "kaggle_7", 2)

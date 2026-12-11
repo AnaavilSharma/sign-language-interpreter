@@ -4,10 +4,9 @@ The competition files need a Kaggle account. Manual steps:
   1. Sign in at kaggle.com and accept the rules at
      https://www.kaggle.com/competitions/asl-signs/rules
   2. Create an API token (kaggle.com > Settings > API) and save it as ~/.kaggle/kaggle.json.
-  3. uv run --with kaggle kaggle competitions download -c asl-signs -p datasets/asl-signs
-  4. unzip datasets/asl-signs/asl-signs.zip -d datasets/asl-signs
-Then:
-  uv run python -m data.import_kaggle_asl --input datasets/asl-signs \
+  3. uv run --with kaggle --with six kaggle competitions download -c asl-signs -p datasets/asl-signs
+Then (reads the zip directly, no unzip needed; scripts/get_kaggle_asl.sh does all steps):
+  uv run python -m data.import_kaggle_asl --input datasets/asl-signs/asl-signs.zip \
       --output cache/landmarks/asl_kaggle
 The parquet files are already MediaPipe Holistic landmarks in our 543-point layout (D3).
 """
@@ -16,10 +15,13 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
+import zipfile
 from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
+import pyarrow as pa
 import pyarrow.parquet as pq
 
 from data import layout as L
@@ -29,7 +31,7 @@ TYPE_OFFSET = {"face": L.FACE0, "left_hand": L.LHAND0, "pose": L.POSE0, "right_h
 LICENCE = "Kaggle asl-signs competition data licence (see docs/DATASETS.md)"
 
 
-def parquet_to_array(path: str | Path) -> np.ndarray:
+def parquet_to_array(path: str | Path | pa.NativeFile) -> np.ndarray:
     """One Kaggle sequence parquet -> (T, 543, 3) float32, NaN where missing."""
     t = pq.read_table(path, columns=["frame", "type", "landmark_index", "x", "y", "z"])
     frame = t["frame"].to_numpy()
@@ -42,10 +44,22 @@ def parquet_to_array(path: str | Path) -> np.ndarray:
     return out
 
 
-def _job(args: tuple[Path, Path, str]) -> tuple[str, int | str]:
-    src, out_root, rel = args
+_zips: dict[Path, zipfile.ZipFile] = {}  # one open handle per worker process
+
+
+def _source(root: Path, member: str) -> Path | pa.NativeFile:
+    """A file under a folder, or a member of the Kaggle zip read without unzipping it."""
+    if root.suffix != ".zip":
+        return root / member
+    if root not in _zips:
+        _zips[root] = zipfile.ZipFile(root)
+    return pa.BufferReader(_zips[root].read(member))
+
+
+def _job(args: tuple[Path, Path, str, str]) -> tuple[str, int | str]:
+    root, out_root, member, rel = args
     try:
-        arr = parquet_to_array(src)
+        arr = parquet_to_array(_source(root, member))
         save_landmarks(out_root, rel, arr)
         return rel, len(arr)
     except Exception as e:  # one bad file must not stop the import
@@ -54,21 +68,25 @@ def _job(args: tuple[Path, Path, str]) -> tuple[str, int | str]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--input", required=True, help="folder holding train.csv")
+    ap.add_argument("--input", required=True, help="asl-signs.zip, or the folder it unzips to")
     ap.add_argument("--output", required=True)
     ap.add_argument("--workers", type=int, default=4)
     a = ap.parse_args()
     src, out = Path(a.input), Path(a.output)
     manifest = out / "manifest.csv"
     done = {s.path for s in read_manifest(manifest)} if manifest.exists() else set()
-    with open(src / "train.csv", newline="") as f:
-        rows = list(csv.DictReader(f))
+    if src.suffix == ".zip":
+        with zipfile.ZipFile(src) as z:
+            rows = list(csv.DictReader(io.StringIO(z.read("train.csv").decode())))
+    else:
+        with open(src / "train.csv", newline="") as f:
+            rows = list(csv.DictReader(f))
     meta, jobs = {}, []
     for r in rows:
         rel = str(Path(r["path"]).with_suffix(".npz"))
         if rel not in done:
             meta[rel] = r
-            jobs.append((src / r["path"], out, rel))
+            jobs.append((src, out, r["path"], rel))
     print(f"{len(rows)} sequences, {len(jobs)} to import")
     batch: list[Sample] = []
     with Pool(a.workers) as pool:
