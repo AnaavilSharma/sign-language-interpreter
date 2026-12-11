@@ -72,6 +72,7 @@ Updated at the end of Phase 2, 2026-12-11.
 | Kaggle ASL, WLASL | Waiting on data | `data/import_kaggle_asl.py`, `data/import_wlasl.py` |
 | ASL fingerspelling | Not started | Phase 3 |
 | Videos from the internet (user request) | Done | `data/import_url.py`, `tests/test_import_url.py` (D16) |
+| Long-form videos for training (user request) | Done (tool); no video imported yet | `data/import_long_video.py`, `tests/test_long_video.py` (D18) |
 | Synthetic continuous sequences | Partial | synthetic stream used in `tests/test_integration.py`; real-clip stitching Phase 4 |
 | Download scripts / manual steps | Done for Phase 2 sets | INCLUDE script; Kaggle and WLASL manual steps in importer docstrings |
 | Landmark cache + manifest with signer, language, gloss, source, licence | Done | `data/manifest.py`, `data/extract.py` |
@@ -110,7 +111,7 @@ Updated at the end of Phase 2, 2026-12-11.
 ## 12. Testing and quality
 | Requirement | Status | Where / note |
 |---|---|---|
-| Unit tests: preprocessing, augmentation, shapes, smoothing, importers, fine-tuning | Done | `tests/` (25 tests) |
+| Unit tests: preprocessing, augmentation, shapes, smoothing, importers, fine-tuning | Done | `tests/` (29 tests) |
 | Unit tests: CTC decoding, API | Not started | Phase 4, 6 |
 | Integration test: landmark stream through full pipeline | Done | `tests/test_integration.py` (synthetic stream) |
 | Frontend tests, e2e fake camera | Not started | Phase 6 |

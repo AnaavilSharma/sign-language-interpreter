@@ -53,6 +53,10 @@ uv run python -m data.import_url --url https://example.org/hello.mp4 --gloss hel
 ```
 Landmarks only; the video is deleted. Use only videos whose licence allows training.
 
+For a long video (news, lecture), `data.import_long_video` extracts it once and cuts training
+clips from a labels CSV or subtitles, or lists detected sign segments for you to label.
+See [docs/DATASETS.md](docs/DATASETS.md).
+
 ## Tests and lint
 ```bash
 uv run pytest -q && uv run ruff check . && uv run black --check . && uv run mypy

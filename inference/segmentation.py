@@ -47,12 +47,15 @@ class MotionSegmenter:
         self.above = self.below = 0
         self.start = 0
         self.prev: np.ndarray | None = None
+        self.n = 0  # frames pushed so far
+        self.last_span: tuple[int, int] = (0, 0)  # frame range [start, end) of the last segment
 
     def push(self, pts: np.ndarray) -> np.ndarray | None:
         c = self.cfg
         energy, hands = motion_energy(self.prev, pts)
         self.prev = pts
         self.history.append(pts)
+        self.n += 1
         if not self.active:
             self.above = self.above + 1 if hands and energy >= c.start_energy else 0
             if self.above >= c.start_frames:
@@ -64,7 +67,10 @@ class MotionSegmenter:
         self.below = self.below + 1 if (not hands or energy < c.end_energy) else 0
         length = len(self.history) - self.start
         if self.below >= c.end_frames or length >= c.max_len:
-            seg = np.stack(self.history[self.start : len(self.history) - self.below])
+            end = len(self.history) - self.below
+            seg = np.stack(self.history[self.start : end])
+            first = self.n - len(self.history)  # global index of history[0]
+            self.last_span = (first + self.start, first + end)
             self.active, self.above = False, 0
             self.history = self.history[-1:]
             return seg if len(seg) >= c.min_len else None

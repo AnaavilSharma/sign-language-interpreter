@@ -65,7 +65,9 @@ class HolisticExtractor:
         self.lm.close()
 
 
-def extract_video(path: str | Path, model_path: str | Path = DEFAULT_MODEL) -> np.ndarray:
+def extract_video(
+    path: str | Path, model_path: str | Path = DEFAULT_MODEL, progress: bool = False
+) -> np.ndarray:
     cap = cv2.VideoCapture(str(path))
     if not cap.isOpened():
         raise OSError(f"cannot open video {path}")
@@ -79,6 +81,8 @@ def extract_video(path: str | Path, model_path: str | Path = DEFAULT_MODEL) -> n
                 break
             frames.append(ex(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), int(i * 1000 / fps)))
             i += 1
+            if progress and i % 1000 == 0:
+                print(f"  {i} frames ({i / fps / 60:.1f} min of video)", flush=True)
     finally:
         cap.release()
         ex.close()

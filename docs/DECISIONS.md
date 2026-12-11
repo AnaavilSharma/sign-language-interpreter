@@ -89,3 +89,10 @@ signer, so web videos top up a gloss; they do not replace recordings from severa
 ## D17. Kaggle ASL imported as-is
 The Kaggle parquet files are already in our 543-point layout (D3), so the importer only
 reshapes them; the participant ID becomes the signer ID (21 signers, so the split works).
+
+## D18. Long-form videos need labels; the importer never guesses them
+`data/import_long_video.py` extracts a long video's landmarks once (cached by content hash,
+video not kept) and cuts samples from a labels CSV (isolated signs) or subtitles (sentences,
+for Phase 4). With neither, it only proposes motion-detected segments with blank glosses for a
+person to fill in. Inventing labels (for example from speech or captions aligned word by word)
+would put wrong examples into training without anyone noticing.

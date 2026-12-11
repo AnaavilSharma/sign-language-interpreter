@@ -51,3 +51,10 @@ the importer reports how many are missing.
 Only use videos whose licence allows training. The video is not kept, only its landmarks.
 Train on them by pointing an experiment's manifest at `cache/landmarks/web/manifest.csv`, or
 by appending their rows to another manifest.
+
+## Long-form videos (news, lectures, dictionary reels)
+`data/import_long_video.py` (D18). Extract once, then label:
+- with a CSV of `start_s,end_s,gloss` → isolated-sign samples;
+- with SRT/WebVTT subtitles → one sentence sample per subtitle (for Phase 4, keep a separate `--out`);
+- with nothing → `<out>/<id>.segments.csv` of detected sign segments to fill in and re-run with `--labels`.
+One long video usually has one signer: it adds glosses or takes, but counts as one signer in splits.
