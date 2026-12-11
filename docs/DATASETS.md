@@ -36,10 +36,13 @@ Split files (which signers are train / val / test) are committed in `data/splits
 - Deleting a signer's data: remove `cache/landmarks/isl_team/<signer>/` and their manifest rows.
 
 ## Kaggle ASL (asl-signs)
-One command after a one-time token setup: `scripts/get_kaggle_asl.sh` (prints the token steps
-if none is found). It downloads the zip, imports landmarks straight from the zip (no unzip, so
-about half the disk space), writes the signer split and trains `asl_isolated`.
-Use `SKIP_TRAIN=1` to stop before training. Manual steps are in `data/import_kaggle_asl.py`.
+One command after signing in to Kaggle and accepting the rules: `scripts/get_kaggle_asl.sh`.
+The full set is one ~71 GB zip (estimated from the file list on 2026-12-11), too big for a
+laptop's free disk next to everything else. So the script fetches the chosen signs' files one at
+a time (`data/download_kaggle_asl_subset.py`, default the 50 signs with most clips, all 21
+signers), keeps only the 73 landmark points the model uses, and deletes each parquet.
+`SIGNS=250` fetches everything the same way; `SKIP_TRAIN=1` stops before training.
+If you have the zip anyway, `data/import_kaggle_asl.py --input asl-signs.zip` reads it without unzipping.
 
 ## WLASL
 Steps are in the docstring of `data/import_wlasl.py`. Many source videos are no longer online;

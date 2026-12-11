@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# Kaggle asl-signs (ASL, 250 signs, 21 signers): download -> import landmarks -> signer split -> train.
-# Needs your own Kaggle API token at ~/.kaggle/kaggle.json and the competition rules accepted.
+# Kaggle asl-signs (ASL, 21 signers): download SIGNS signs (default 50) -> signer split -> train.
+# Needs your own Kaggle login (kaggle auth login) and the competition rules accepted.
 # Re-running skips finished steps. SKIP_TRAIN=1 stops before training.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 KAGGLE="uv run -q --with kaggle --with six kaggle"
-DIR=datasets/asl-signs
-ZIP=$DIR/asl-signs.zip
 
 if ! $KAGGLE competitions list -s asl-signs >/dev/null 2>&1; then
   cat <<'MSG'
@@ -22,16 +20,8 @@ MSG
   exit 1
 fi
 
-if [ ! -f "$ZIP" ]; then
-  echo "Competition files (sizes from Kaggle):"
-  $KAGGLE competitions files -c asl-signs | head -8 || {
-    echo "Kaggle refused: accept the rules at https://www.kaggle.com/competitions/asl-signs/rules"; exit 1; }
-  echo "Free disk here: $(df -h . | awk 'NR==2 {print $4}')"
-  $KAGGLE competitions download -c asl-signs -p "$DIR"
-fi
-
-uv run python -m data.import_kaggle_asl --input "$ZIP" --output cache/landmarks/asl_kaggle --workers 6
+# File by file, landmarks only: the full zip is ~71 GB (DATASETS.md). SIGNS=250 fetches everything.
+uv run --with kaggle --with six python -m data.download_kaggle_asl_subset --signs "${SIGNS:-50}"
 [ -f data/splits/asl_kaggle.json ] || uv run python -m data.splits \
   --manifest cache/landmarks/asl_kaggle/manifest.csv --out data/splits/asl_kaggle.json
-echo "Landmarks are in cache/landmarks/asl_kaggle; you can delete $ZIP to free space."
 [ "${SKIP_TRAIN:-0}" = 1 ] || scripts/train.sh configs/experiment/asl_isolated.yaml
