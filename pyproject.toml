@@ -11,6 +11,7 @@ dependencies = [
     "onnxruntime>=1.18",
     "mediapipe>=0.10.14",
     "opencv-python>=4.9",
+    "pyarrow>=15",
 ]
 
 [dependency-groups]

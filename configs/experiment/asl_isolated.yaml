@@ -1,0 +1,17 @@
+# ASL pre-training of the shared encoder on Kaggle asl-signs (250 signs, 21 signers).
+name: asl_isolated
+seed: 42
+manifest: cache/landmarks/asl_kaggle/manifest.csv
+split: data/splits/asl_kaggle.json
+model: configs/model/transformer.yaml
+head: asl_isolated
+max_len: 64
+batch_size: 256
+epochs: 60
+lr: 1.0e-3
+weight_decay: 0.05
+warmup_epochs: 3
+label_smoothing: 0.1
+patience: 8
+augment: true
+num_workers: 2

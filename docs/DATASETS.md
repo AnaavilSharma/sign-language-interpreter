@@ -8,8 +8,9 @@ Split files (which signers are train / val / test) are committed in `data/splits
 |---|---|---|---|---|
 | INCLUDE (Zenodo 4010759) | ISL | isolated, 263 signs | CC BY 4.0 (checked on Zenodo, 2026-12-11) | download script written, not downloaded |
 | Team recordings | ISL | demo vocabulary, 40 signs | project-internal, per-signer consent in `consent.jsonl` | recorder written, no recordings yet |
-| Google Kaggle ISLR | ASL | isolated, 250 signs | to check before Phase 2 | Phase 2 |
-| WLASL | ASL | isolated | C-UDA (research use); to check | Phase 2 |
+| Google Kaggle ISLR (asl-signs) | ASL | isolated, 250 signs, 21 signers | competition data licence: read and record it from the competition's Data and Rules pages before publishing results | importer written (`data/import_kaggle_asl.py`), needs Kaggle login |
+| WLASL | ASL | isolated, up to 2000 glosses, signer IDs | C-UDA, research use only | importer written (`data/import_wlasl.py`), videos downloaded by WLASL's own kit |
+| Web videos (`data/import_url.py`) | any | top-up samples per gloss | per video, recorded in the manifest | tool written, nothing imported |
 | ASL fingerspelling (Kaggle) | ASL | fingerspelling | to check | Phase 3 |
 | Synthetic (`data/synthetic.py`) | none | tests and smoke runs only | generated | done |
 
@@ -33,3 +34,20 @@ Split files (which signers are train / val / test) are committed in `data/splits
 - Then: `uv run python -m data.splits --manifest cache/landmarks/isl_team/manifest.csv --out data/splits/isl_team.json`
   and commit the split file.
 - Deleting a signer's data: remove `cache/landmarks/isl_team/<signer>/` and their manifest rows.
+
+## Kaggle ASL (asl-signs)
+Steps are in the docstring of `data/import_kaggle_asl.py` (accept rules, API token,
+`kaggle competitions download`). Then:
+`uv run python -m data.import_kaggle_asl --input datasets/asl-signs --output cache/landmarks/asl_kaggle`
+and `uv run python -m data.splits --manifest cache/landmarks/asl_kaggle/manifest.csv --out data/splits/asl_kaggle.json`.
+
+## WLASL
+Steps are in the docstring of `data/import_wlasl.py`. Many source videos are no longer online;
+the importer reports how many are missing.
+
+## Videos from the internet
+`uv run python -m data.import_url --url <direct video link> --gloss hello --language isl --signer <id> --licence "<licence>" --source "<site>"`
+(or `--file` for a video you already downloaded; `--start/--end` in seconds cut one sign out).
+Only use videos whose licence allows training. The video is not kept, only its landmarks.
+Train on them by pointing an experiment's manifest at `cache/landmarks/web/manifest.csv`, or
+by appending their rows to another manifest.

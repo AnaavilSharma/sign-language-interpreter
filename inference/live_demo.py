@@ -1,7 +1,8 @@
 """Live webcam demo (Python/OpenCV desktop version; the browser app arrives in Phase 6).
 
-Usage: python -m inference.live_demo --model artifacts/isl_isolated [--camera 0] [--fp32]
-Keys: q quit, l landmark overlay, d debug overlay (FPS and latency), c clear history.
+Usage: python -m inference.live_demo [--lang isl] [--model DIR] [--camera 0] [--fp32]
+Languages come from configs/lang/*.yaml (those whose model is exported); --model adds one more.
+Keys: q quit, t switch language, l landmark overlay, d debug overlay (FPS, latency), c clear.
 Video stays on this machine; only landmarks reach the model.
 """
 
@@ -11,13 +12,14 @@ import argparse
 import logging
 import time
 from collections import deque
+from pathlib import Path
 
 import cv2
 import numpy as np
 
 from data import layout as L
 from data.extract import HolisticExtractor
-from inference.pipeline import LiveRecognizer, OnnxClassifier
+from inference.languages import Language, load_languages, load_recognizers
 
 log = logging.getLogger("live_demo")
 FONT = cv2.FONT_HERSHEY_SIMPLEX
@@ -61,24 +63,25 @@ def open_camera(index: int) -> cv2.VideoCapture | None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument(
-        "--model", required=True, help="folder with model*.onnx, labels.json, card.json"
-    )
+    ap.add_argument("--lang", default="isl", help="language to start in")
+    ap.add_argument("--model", help="extra model folder (model*.onnx, labels.json, card.json)")
     ap.add_argument("--camera", type=int, default=0)
     ap.add_argument("--fp32", action="store_true")
     ap.add_argument("--threshold", type=float, default=0.5)
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
-    rec: LiveRecognizer | None = None
-    banner = ""
-    try:
-        clf = OnnxClassifier(a.model, int8=not a.fp32)
-        clf.warm_up()  # demo mode: the first real prediction is not slowed by lazy init
-        rec = LiveRecognizer(clf, threshold=a.threshold)
-    except Exception as e:  # keep the camera and landmarks running so the failure is visible
-        log.error("model load failed: %s", e)
-        banner = f"Model not loaded ({type(e).__name__}); showing landmarks only"
+    langs = load_languages()
+    if a.model:
+        langs.append(Language("custom", a.model, Path(a.model)))
+    recs, errors = load_recognizers(langs, int8=not a.fp32, threshold=a.threshold)
+    names = {lang.code: lang.name for lang in langs}
+    codes = list(recs)
+    lang = a.lang if a.lang in recs else (codes[0] if codes else "")
+    # Without any model, the camera and landmarks keep running so the failure is visible.
+    banner = "" if recs else "No model loaded; showing landmarks only"
+    if errors and recs:
+        banner = "Not loaded: " + ", ".join(errors)
     extractor = HolisticExtractor()
 
     cap = open_camera(a.camera)
@@ -109,8 +112,8 @@ def main() -> None:
 
         top3: list[tuple[str, float]] = []
         signing = False
-        if rec is not None:
-            res = rec.push(raw)
+        if lang:
+            res = recs[lang].push(raw)
             top3, signing = res.top3, res.signing
             if res.model_ms:
                 model_ms = res.model_ms
@@ -132,6 +135,8 @@ def main() -> None:
             text(img, banner, (10, 25), 0.55, RED)
         if hint:
             text(img, hint, (10, 55), 0.6, YELLOW)
+        if lang:
+            text(img, names[lang], (10, 300), 0.6, YELLOW)
         if signing:
             cv2.circle(img, (620, 20), 10, RED, -1)
         for k, (lab, p) in enumerate(top3):
@@ -157,6 +162,10 @@ def main() -> None:
             debug = not debug
         if key == ord("c"):
             history.clear()
+        if key == ord("t") and len(codes) > 1:
+            lang = codes[(codes.index(lang) + 1) % len(codes)]
+            recs[lang].segmenter.reset()
+            log.info("language=%s", lang)
 
     if cap is not None:
         cap.release()

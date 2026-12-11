@@ -1,6 +1,7 @@
 # Indian Sign Language. Adding a language = a new file like this + a head in the experiment config.
 language: isl
 name: Indian Sign Language
+artifact: artifacts/isl_isolated   # exported model folder used by the live demo
 datasets:
   - INCLUDE           # docs/DATASETS.md
   - isl_team          # team recordings with data/record_cli.py

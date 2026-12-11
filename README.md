@@ -4,8 +4,8 @@ A multilingual, extensible sign language interpretation platform that runs on a 
 Indian Sign Language (ISL) first, American Sign Language (ASL) second. It is not universal:
 it recognises the signs it was trained on, for the languages it has heads for.
 
-**Status: Phase 1 of 8.** The landmark pipeline, isolated-sign classifier, ONNX int8 export
-and a live desktop webcam demo work end to end, but **no model has been trained on real sign
+**Status: Phase 2 of 8.** The landmark pipeline, isolated-sign classifier, ONNX int8 export,
+ASL import and pre-training, and a live desktop demo with a language switch work end to end, but **no model has been trained on real sign
 data yet**. See [CHECKLIST.md](CHECKLIST.md) for every requirement and its status.
 
 ## Setup
@@ -34,9 +34,24 @@ uv run python -m data.splits --manifest cache/landmarks/isl_team/manifest.csv --
 scripts/train.sh configs/experiment/isl_isolated.yaml
 ```
 ```bash
-scripts/demo.sh artifacts/isl_isolated
+scripts/demo.sh --lang isl
 ```
-In the demo: `l` landmarks, `d` FPS and latency, `c` clear, `q` quit.
+In the demo: `t` switch language, `l` landmarks, `d` FPS and latency, `c` clear, `q` quit.
+
+## ASL pre-training, then ISL
+Import ASL (steps in [docs/DATASETS.md](docs/DATASETS.md)), then:
+```bash
+scripts/train.sh configs/experiment/asl_isolated.yaml
+```
+```bash
+scripts/compare_pretraining.sh
+```
+
+## Add a sign video from the internet
+```bash
+uv run python -m data.import_url --url https://example.org/hello.mp4 --gloss hello --language isl --signer web01 --licence "CC BY 4.0" --source example.org
+```
+Landmarks only; the video is deleted. Use only videos whose licence allows training.
 
 ## Tests and lint
 ```bash

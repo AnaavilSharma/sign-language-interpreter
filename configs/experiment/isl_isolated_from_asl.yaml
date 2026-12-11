@@ -1,0 +1,19 @@
+# ISL demo vocabulary, encoder initialised from the ASL run. Compare with isl_isolated.yaml
+# (same data, random init) using scripts/compare_pretraining.sh.
+name: isl_isolated_from_asl
+seed: 42
+manifest: cache/landmarks/isl_team/manifest.csv
+split: data/splits/isl_team.json
+model: configs/model/transformer.yaml
+head: isl_isolated
+init_from: artifacts/asl_isolated/best.pt
+freeze_encoder_epochs: 3
+max_len: 64
+batch_size: 64
+epochs: 80
+lr: 5.0e-4
+weight_decay: 0.05
+warmup_epochs: 3
+label_smoothing: 0.1
+patience: 12
+augment: true

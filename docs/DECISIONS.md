@@ -70,3 +70,22 @@ model can be shown live before the React app exists.
 Data collection has to start long before Phase 6, so `data/record_cli.py` records
 landmark-only takes with consent, a countdown and an optional reference clip. The in-app
 recorder in Phase 6 replaces it and keeps the same manifest format.
+
+## D15. One exported model per language (encoder copied), not one shared runtime encoder
+ASL pre-trains the encoder; each ISL head is then fine-tuned with its own copy of it
+(`init_from`, optional `freeze_encoder_epochs`). Fine-tuning changes the encoder, so the ASL
+head would degrade if both shared one at runtime. Each language therefore exports its own
+ONNX file (about 1.5 MB int8) and the demo loads all of them. Joint multi-task training,
+which would let one encoder serve every language, is left as a later option.
+
+## D16. Videos from the internet: landmarks only, signer and licence required
+`data/import_url.py` adds a sign video from a URL or a local file. The video is deleted after
+landmark extraction. The command refuses to run without a signer ID (needed for
+signer-independent splits) and a licence (recorded in the manifest). It only downloads direct
+video links; for pages such as YouTube it prints the yt-dlp command instead, so whoever runs it
+decides, per video, that its licence allows this use. One web video is one sample from one
+signer, so web videos top up a gloss; they do not replace recordings from several signers.
+
+## D17. Kaggle ASL imported as-is
+The Kaggle parquet files are already in our 543-point layout (D3), so the importer only
+reshapes them; the participant ID becomes the signer ID (21 signers, so the split works).

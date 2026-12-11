@@ -2,7 +2,7 @@
 
 Status: **Done** (runs and is tested), **Partial** (some of it runs; the rest is named),
 **Waiting on data** (code runs, needs real recordings or downloads), **Not started** (phase given).
-Updated at the end of Phase 1, 2026-12-11.
+Updated at the end of Phase 2, 2026-12-11.
 
 ## 2. Hard constraints
 | Requirement | Status | Where / note |
@@ -12,10 +12,10 @@ Updated at the end of Phase 1, 2026-12-11.
 | 25-30 FPS end to end | Partial | FPS shown in demo overlay (`d`); not measured on target laptop |
 | <300 ms end of sign to text | Partial | 6 still frames (~200 ms) + model ms by design, `inference/segmentation.py`; not measured live |
 | Training <2 h on Colab | Partial | smoke run 18 s on M3 CPU; real-data timing pending |
-| ISL first, ASL second | Partial | ISL done in code; ASL Phase 2 |
-| 3rd language = config + head only | Partial | heads registered by config (`models/model.py`, `configs/lang/`); proven with a 2nd head in `tests/test_model.py` |
+| ISL first, ASL second | Done (code) | ASL configs, importers and head; no trained model yet |
+| 3rd language = config + head only | Done | add `configs/lang/<x>.yaml` + an experiment config; demo picks it up (`inference/languages.py`, `tests/test_phase2.py`) |
 | Never described as universal | Done | `README.md` |
-| Free/open-source, licences recorded | Partial | `docs/DATASETS.md`, `docs/MODELS.md`; ASL licences to check in Phase 2 |
+| Free/open-source, licences recorded | Partial | `docs/DATASETS.md`; Kaggle licence must be read from the competition page (needs login) |
 | Offline after setup | Done (Phase 1 scope) | only `scripts/setup.sh` and the download script use the network |
 | Video stays on device | Done | demo and recorder save landmarks only |
 
@@ -23,13 +23,13 @@ Updated at the end of Phase 1, 2026-12-11.
 | # | Requirement | Status | Where / note |
 |---|---|---|---|
 | 1 | Isolated ISL recognition, live, top 3 + confidence | Waiting on data | `inference/live_demo.py`; needs a model trained on real ISL |
-| 1 | Isolated ASL | Not started | Phase 2 |
+| 1 | Isolated ASL | Waiting on data | `configs/experiment/asl_isolated.yaml`, `data/import_kaggle_asl.py` |
 | 2 | Continuous signing, CTC, auto boundaries | Partial | motion boundaries done (`inference/segmentation.py`); CTC Phase 4 |
 | 3 | Gloss to English/Hindi sentence | Not started | Phase 4 |
 | 4 | Offline speech output | Not started | Phase 4 |
 | 5 | Reverse channel (speech/text to signs) | Not started | Phase 5 |
 | 6 | Fingerspelling heads | Not started | Phase 3 |
-| 7 | Language selection (+ auto-detect stretch) | Not started | Phase 2 |
+| 7 | Language selection | Done (desktop demo) | `t` key in `inference/live_demo.py`; auto-detect stretch not started; web UI Phase 6 |
 | 8 | Conversation view, export | Not started | Phase 6 |
 | 9 | Kiosk mode | Not started | Phase 6 |
 | 10 | Data recorder (countdown, reference, consent, landmarks only) | Partial | CLI version `data/record_cli.py`; in-app version Phase 6 |
@@ -69,9 +69,11 @@ Updated at the end of Phase 1, 2026-12-11.
 |---|---|---|
 | INCLUDE | Waiting on data | `data/download_include.py`; signer IDs unresolved (DATASETS.md) |
 | Team recordings: 30-50 signs, 6+ people, 20+ takes | Waiting on data | 40-sign list `configs/lang/isl.yaml`, `data/record_cli.py` |
-| Kaggle ASL, WLASL, ASL fingerspelling | Not started | Phase 2-3 (raw layout already matches Kaggle, D3) |
+| Kaggle ASL, WLASL | Waiting on data | `data/import_kaggle_asl.py`, `data/import_wlasl.py` |
+| ASL fingerspelling | Not started | Phase 3 |
+| Videos from the internet (user request) | Done | `data/import_url.py`, `tests/test_import_url.py` (D16) |
 | Synthetic continuous sequences | Partial | synthetic stream used in `tests/test_integration.py`; real-clip stitching Phase 4 |
-| Download scripts / manual steps | Partial | INCLUDE done |
+| Download scripts / manual steps | Done for Phase 2 sets | INCLUDE script; Kaggle and WLASL manual steps in importer docstrings |
 | Landmark cache + manifest with signer, language, gloss, source, licence | Done | `data/manifest.py`, `data/extract.py` |
 | Fixed signer-independent split in repo | Partial | `data/splits.py`; only `data/splits/synthetic.json` exists so far |
 | Augmentation (all listed kinds) | Done | `data/augment.py` |
@@ -84,7 +86,7 @@ Updated at the end of Phase 1, 2026-12-11.
 | Weighted sampling | Done | `models/train.py` |
 | Run tracking: config, seed, metrics, git commit | Done | `runs/<run>/` |
 | Best checkpoint per head, ONNX, int8, <=1 pt drop check | Done | `models/export.py` exits 1 on >1 pt drop |
-| ASL pre-train then ISL fine-tune, compared | Not started | Phase 2 |
+| ASL pre-train then ISL fine-tune, compared | Waiting on data | `init_from` + `freeze_encoder_epochs` in `models/train.py`, `scripts/compare_pretraining.sh` |
 
 ## 8. Evaluation
 | Requirement | Status | Where / note |
@@ -108,7 +110,7 @@ Updated at the end of Phase 1, 2026-12-11.
 ## 12. Testing and quality
 | Requirement | Status | Where / note |
 |---|---|---|
-| Unit tests: preprocessing, augmentation, shapes, smoothing | Done | `tests/` (18 tests) |
+| Unit tests: preprocessing, augmentation, shapes, smoothing, importers, fine-tuning | Done | `tests/` (25 tests) |
 | Unit tests: CTC decoding, API | Not started | Phase 4, 6 |
 | Integration test: landmark stream through full pipeline | Done | `tests/test_integration.py` (synthetic stream) |
 | Frontend tests, e2e fake camera | Not started | Phase 6 |

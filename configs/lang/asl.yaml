@@ -1,0 +1,7 @@
+# American Sign Language.
+language: asl
+name: American Sign Language
+artifact: artifacts/asl_isolated   # exported model folder used by the live demo
+datasets:
+  - asl_kaggle   # data/import_kaggle_asl.py
+  - asl_wlasl    # data/import_wlasl.py

@@ -1,7 +1,7 @@
 """Export a trained head to ONNX, quantise to int8, and check accuracy and CPU latency.
 
 Usage: python -m models.export --run runs/<run> [--out artifacts/<language>/<head>]
-Writes model.onnx, model.int8.onnx, labels.json and card.json. Exits 1 if int8 loses
+Writes model.onnx, model.int8.onnx, best.pt, labels.json and card.json. Exits 1 if int8 loses
 more than 1 point of top-1 accuracy on the test split.
 """
 
@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import time
 from pathlib import Path
 
@@ -103,6 +104,7 @@ def export(run: Path, out: Path | None = None) -> dict:
         "size_mb_fp32": round(fp32.stat().st_size / 1e6, 2),
         "size_mb_int8": round(int8.stat().st_size / 1e6, 2),
     }
+    shutil.copy(run / "best.pt", out / "best.pt")  # stable path for init_from in fine-tuning
     (out / "labels.json").write_text(json.dumps(ck["labels"], indent=2) + "\n")
     (out / "card.json").write_text(json.dumps(card, indent=2) + "\n")
     return card

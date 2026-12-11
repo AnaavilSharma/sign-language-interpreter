@@ -51,18 +51,35 @@ class LandmarkDataset(Dataset[tuple[torch.Tensor, torch.Tensor, int]]):
         idx = {g: i for i, g in enumerate(labels)}
         self.items = [s for s in samples if s.gloss in idx]
         self.y = [idx[s.gloss] for s in self.items]
-        self.pts = [canonicalize(select_points(load_landmarks(root, s.path))) for s in self.items]
+        # float16 halves memory for large sets (Kaggle ASL: ~94k clips).
+        self.pts = [
+            canonicalize(select_points(load_landmarks(root, s.path))).astype(np.float16)
+            for s in self.items
+        ]
         self.max_len, self.augment = max_len, augment
 
     def __len__(self) -> int:
         return len(self.items)
 
     def __getitem__(self, i: int) -> tuple[torch.Tensor, torch.Tensor, int]:
-        pts = self.pts[i]
+        pts = self.pts[i].astype(np.float32)
         if self.augment is not None:
-            pts = self.augment(pts.copy())
+            pts = self.augment(pts)
         x, m = fit_length(*build_features(normalize(pts)), self.max_len)
         return torch.from_numpy(x), torch.from_numpy(m), self.y[i]
+
+
+def _seed_worker(_: int) -> None:
+    """Give each DataLoader worker its own augmentation stream."""
+    info = torch.utils.data.get_worker_info()
+    aug = getattr(info.dataset, "augment", None) if info else None
+    if aug is not None:
+        aug.rng = np.random.default_rng(info.seed % 2**32)  # type: ignore[union-attr]
+
+
+def load_encoder(model: SignModel, ckpt: dict[str, Any]) -> None:
+    enc = {k[8:]: v for k, v in ckpt["state_dict"].items() if k.startswith("encoder.")}
+    model.encoder.load_state_dict(enc)
 
 
 def git_commit() -> str:
@@ -112,7 +129,15 @@ def train(cfg: dict[str, Any], runs_dir: str | Path = "runs") -> Path:
     counts = Counter(ds["train"].y)
     weights = [1.0 / counts[y] for y in ds["train"].y]
     bs = int(cfg["batch_size"])
-    train_dl = DataLoader(ds["train"], bs, sampler=WeightedRandomSampler(weights, len(weights)))
+    workers = int(cfg.get("num_workers", 0))
+    train_dl = DataLoader(
+        ds["train"],
+        bs,
+        sampler=WeightedRandomSampler(weights, len(weights)),
+        num_workers=workers,
+        worker_init_fn=_seed_worker,
+        persistent_workers=workers > 0,
+    )
     val_dl = DataLoader(ds["val"], bs)
     test_dl = DataLoader(ds["test"], bs)
 
@@ -120,7 +145,17 @@ def train(cfg: dict[str, Any], runs_dir: str | Path = "runs") -> Path:
     mcfg["encoder"].update(in_dim=N_FEATURES, max_len=max_len)
     head = cfg["head"]
     mcfg["heads"] = [{"name": head, "type": "classification", "num_classes": len(labels)}]
-    model = SignModel(ModelConfig.from_dict(mcfg)).to(device)
+    init = None
+    if cfg.get("init_from"):  # e.g. ASL pre-trained encoder, fine-tuned here on ISL
+        init = torch.load(cfg["init_from"], map_location="cpu")
+        mcfg["encoder"] = init["model_config"]["encoder"]
+        if mcfg["encoder"]["in_dim"] != N_FEATURES or mcfg["encoder"]["max_len"] < max_len:
+            raise ValueError("init_from checkpoint was trained on different features or windows")
+    model = SignModel(ModelConfig.from_dict(mcfg))
+    if init is not None:
+        load_encoder(model, init)
+    model = model.to(device)
+    freeze = int(cfg.get("freeze_encoder_epochs", 0)) if init is not None else 0
 
     epochs = int(cfg["epochs"])
     opt = torch.optim.AdamW(
@@ -147,6 +182,8 @@ def train(cfg: dict[str, Any], runs_dir: str | Path = "runs") -> Path:
         log.writerow(["epoch", "train_loss", "val_loss", "val_top1", "val_top5", "lr", "sec"])
         for ep in range(epochs):
             model.train()
+            for p_ in model.encoder.parameters():  # train only the new head at first
+                p_.requires_grad_(ep >= freeze)
             t0, tot, n = time.time(), 0.0, 0
             for x, m, y in train_dl:
                 x, m, y = x.to(device), m.to(device), y.to(device)
@@ -195,6 +232,7 @@ def train(cfg: dict[str, Any], runs_dir: str | Path = "runs") -> Path:
     model.load_state_dict(torch.load(run / "best.pt")["state_dict"])
     summary = {
         "name": cfg["name"],
+        "init_from": cfg.get("init_from"),
         "seed": seed,
         "git_commit": git_commit(),
         "device": device,
