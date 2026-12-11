@@ -8,13 +8,15 @@ KAGGLE="uv run -q --with kaggle --with six kaggle"
 DIR=datasets/asl-signs
 ZIP=$DIR/asl-signs.zip
 
-if [ ! -f ~/.kaggle/kaggle.json ] && [ ! -f ~/.kaggle/access_token ] && [ -z "${KAGGLE_USERNAME:-}${KAGGLE_API_TOKEN:-}" ]; then
+if ! $KAGGLE competitions list -s asl-signs >/dev/null 2>&1; then
   cat <<'MSG'
 No Kaggle API token found. Do this once yourself:
   1. Sign in at https://www.kaggle.com and accept the rules at
      https://www.kaggle.com/competitions/asl-signs/rules
-  2. Settings > API > "Create New Token" downloads kaggle.json
-  3. mkdir -p ~/.kaggle && mv ~/Downloads/kaggle.json ~/.kaggle/ && chmod 600 ~/.kaggle/kaggle.json
+  2. Either sign in through the browser (credentials are cached for you):
+       uv run --with kaggle --with six kaggle auth login
+     or generate a token at https://www.kaggle.com/settings/api and save it, in your own
+     terminal, to ~/.kaggle/access_token (then: chmod 600 ~/.kaggle/access_token)
 Then run this script again.
 MSG
   exit 1
