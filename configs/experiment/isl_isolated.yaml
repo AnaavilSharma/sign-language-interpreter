@@ -1,0 +1,17 @@
+# Isolated ISL demo vocabulary from team recordings (see docs/DATASETS.md).
+# For INCLUDE, copy this file and point manifest/split at the INCLUDE cache.
+name: isl_isolated
+seed: 42
+manifest: cache/landmarks/isl_team/manifest.csv
+split: data/splits/isl_team.json
+model: configs/model/transformer.yaml
+head: isl_isolated
+max_len: 64
+batch_size: 64
+epochs: 80
+lr: 1.0e-3
+weight_decay: 0.05
+warmup_epochs: 3
+label_smoothing: 0.1
+patience: 12
+augment: true

@@ -1,0 +1,127 @@
+# Requirements checklist
+
+Status: **Done** (runs and is tested), **Partial** (some of it runs; the rest is named),
+**Waiting on data** (code runs, needs real recordings or downloads), **Not started** (phase given).
+Updated at the end of Phase 1, 2026-12-11.
+
+## 2. Hard constraints
+| Requirement | Status | Where / note |
+|---|---|---|
+| CPU-only inference | Done | `inference/pipeline.py` (onnxruntime CPU) |
+| <50 ms model latency per window | Done (M3) | 1.6 ms int8, `docs/MODELS.md`; target-laptop check pending |
+| 25-30 FPS end to end | Partial | FPS shown in demo overlay (`d`); not measured on target laptop |
+| <300 ms end of sign to text | Partial | 6 still frames (~200 ms) + model ms by design, `inference/segmentation.py`; not measured live |
+| Training <2 h on Colab | Partial | smoke run 18 s on M3 CPU; real-data timing pending |
+| ISL first, ASL second | Partial | ISL done in code; ASL Phase 2 |
+| 3rd language = config + head only | Partial | heads registered by config (`models/model.py`, `configs/lang/`); proven with a 2nd head in `tests/test_model.py` |
+| Never described as universal | Done | `README.md` |
+| Free/open-source, licences recorded | Partial | `docs/DATASETS.md`, `docs/MODELS.md`; ASL licences to check in Phase 2 |
+| Offline after setup | Done (Phase 1 scope) | only `scripts/setup.sh` and the download script use the network |
+| Video stays on device | Done | demo and recorder save landmarks only |
+
+## 3. Functional requirements
+| # | Requirement | Status | Where / note |
+|---|---|---|---|
+| 1 | Isolated ISL recognition, live, top 3 + confidence | Waiting on data | `inference/live_demo.py`; needs a model trained on real ISL |
+| 1 | Isolated ASL | Not started | Phase 2 |
+| 2 | Continuous signing, CTC, auto boundaries | Partial | motion boundaries done (`inference/segmentation.py`); CTC Phase 4 |
+| 3 | Gloss to English/Hindi sentence | Not started | Phase 4 |
+| 4 | Offline speech output | Not started | Phase 4 |
+| 5 | Reverse channel (speech/text to signs) | Not started | Phase 5 |
+| 6 | Fingerspelling heads | Not started | Phase 3 |
+| 7 | Language selection (+ auto-detect stretch) | Not started | Phase 2 |
+| 8 | Conversation view, export | Not started | Phase 6 |
+| 9 | Kiosk mode | Not started | Phase 6 |
+| 10 | Data recorder (countdown, reference, consent, landmarks only) | Partial | CLI version `data/record_cli.py`; in-app version Phase 6 |
+| 11 | Feedback loop | Not started | Phase 6 |
+| 12 | Admin page | Not started | Phase 6 |
+
+## 4. Non-functional
+| Requirement | Status | Where / note |
+|---|---|---|
+| Accuracy targets (90% demo ISL, 85% INCLUDE, 80% ASL) | Waiting on data | export reports signer-independent top-1 in `card.json` |
+| Robustness: left-handed signers | Done | `data/preprocess.py` canonicalise, `tests/test_preprocess.py` |
+| Robustness: lighting, distance, occlusion guidance | Partial | on-screen guidance in `inference/live_demo.py`; robustness tests Phase 7 |
+| WCAG 2.1 AA, keyboard, screen reader | Not started | Phase 6/8 (web app) |
+| No crash on camera disconnect | Done (not hardware-tested) | reconnect loop in `inference/live_demo.py` |
+| No crash on model load failure | Done (not hardware-tested) | landmarks-only mode with banner |
+| No crash on LLM timeout | Not started | Phase 4 |
+| Structured logs, per-stage latency, FPS overlay | Partial | demo logs + overlay; health endpoint Phase 6 |
+
+## 5. Architecture
+| # | Requirement | Status | Where / note |
+|---|---|---|---|
+| 1 | Capture: browser getUserMedia / OpenCV fallback | Partial | OpenCV done; browser Phase 6 |
+| 2 | Landmarks: hands, upper pose, face subset | Done | `data/extract.py`, `data/layout.py` (DECISIONS D2-D4) |
+| 3 | Centre/scale, mirror, mask, velocity, acceleration, distances | Done | `data/preprocess.py`, tests |
+| 4 | Transformer encoder (4 layers, 192, rotary) | Done | `models/model.py` |
+| 4 | CNN+GRU baseline benchmark | Not started | Phase 7 |
+| 5 | Per-language isolated / CTC / fingerspelling heads by config | Partial | isolated head registry done; CTC Phase 4, fingerspelling Phase 3 |
+| 6 | Motion-energy boundaries, thresholds, hysteresis, repeat suppression | Done | `inference/segmentation.py`, tests |
+| 7 | LLM gloss to sentence | Not started | Phase 4 |
+| 8 | faster-whisper, Piper | Not started | Phase 4 |
+| 9 | Text to gloss to clips | Not started | Phase 5 |
+| 10 | ONNX export, int8, onnxruntime (backend) | Done | `models/export.py` |
+| 10 | onnxruntime-web in browser | Not started | Phase 6 |
+
+## 6. Data
+| Requirement | Status | Where / note |
+|---|---|---|
+| INCLUDE | Waiting on data | `data/download_include.py`; signer IDs unresolved (DATASETS.md) |
+| Team recordings: 30-50 signs, 6+ people, 20+ takes | Waiting on data | 40-sign list `configs/lang/isl.yaml`, `data/record_cli.py` |
+| Kaggle ASL, WLASL, ASL fingerspelling | Not started | Phase 2-3 (raw layout already matches Kaggle, D3) |
+| Synthetic continuous sequences | Partial | synthetic stream used in `tests/test_integration.py`; real-clip stitching Phase 4 |
+| Download scripts / manual steps | Partial | INCLUDE done |
+| Landmark cache + manifest with signer, language, gloss, source, licence | Done | `data/manifest.py`, `data/extract.py` |
+| Fixed signer-independent split in repo | Partial | `data/splits.py`; only `data/splits/synthetic.json` exists so far |
+| Augmentation (all listed kinds) | Done | `data/augment.py` |
+
+## 7. Training
+| Requirement | Status | Where / note |
+|---|---|---|
+| AdamW, cosine + warm-up, label smoothing, early stopping on val signers | Done | `models/train.py` |
+| Mixed precision on Colab | Done (untested on GPU) | autocast + GradScaler when CUDA |
+| Weighted sampling | Done | `models/train.py` |
+| Run tracking: config, seed, metrics, git commit | Done | `runs/<run>/` |
+| Best checkpoint per head, ONNX, int8, <=1 pt drop check | Done | `models/export.py` exits 1 on >1 pt drop |
+| ASL pre-train then ISL fine-tune, compared | Not started | Phase 2 |
+
+## 8. Evaluation
+| Requirement | Status | Where / note |
+|---|---|---|
+| Signer-independent test only | Done | `data/splits.py` refuses otherwise |
+| Top-1, top-5 | Done | `models/train.py`, `models/export.py` |
+| Macro F1, per-class P/R, confusion, WER, CER, latency/FPS report | Not started | Phase 7 |
+| Ablations, robustness, error analysis, generated report | Not started | Phase 7 |
+
+## 9-11. Backend, frontend, security
+| Requirement | Status | Where / note |
+|---|---|---|
+| FastAPI, WebSocket, REST, DB, migrations | Not started | Phase 6 |
+| React app and pages | Not started | Phase 6 |
+| Landmarks-only processing and storage | Done (Phase 1 scope) | demo, recorder |
+| Consent screen + deletion on request | Partial | consent prompt + log in recorder; deletion steps in DATASETS.md; UI Phase 6 |
+| Auth, secrets, .env.example, LLM sanitising | Not started | Phase 4/6 |
+| Pinned dependencies | Done | `uv.lock` |
+| Dependency scanning | Not started | Phase 8 |
+
+## 12. Testing and quality
+| Requirement | Status | Where / note |
+|---|---|---|
+| Unit tests: preprocessing, augmentation, shapes, smoothing | Done | `tests/` (18 tests) |
+| Unit tests: CTC decoding, API | Not started | Phase 4, 6 |
+| Integration test: landmark stream through full pipeline | Done | `tests/test_integration.py` (synthetic stream) |
+| Frontend tests, e2e fake camera | Not started | Phase 6 |
+| ruff, black, mypy | Done | `pyproject.toml`, all pass |
+| ESLint, Prettier | Not started | Phase 6 |
+| GitHub Actions | Done (not yet run on GitHub) | `.github/workflows/ci.yml` |
+
+## 13-16. Layout, demo, deliverables
+| Requirement | Status | Where / note |
+|---|---|---|
+| Repo layout | Partial | data, models, inference, configs, docs, scripts exist; nlp, backend, frontend, eval later |
+| Demo mode with warm-up | Done | `OnnxClassifier.warm_up`, called by the live demo |
+| DEMO.md 3-minute script, fallback video, results slide | Not started | Phase 8 |
+| Docker Compose one-command start | Not started | Phase 6/8 |
+| README, ARCHITECTURE, DATASETS, MODELS, DECISIONS | Partial | written for Phase 1 state |
+| Model cards | Partial | `card.json` generated per export |

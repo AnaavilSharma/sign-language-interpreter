@@ -1,0 +1,221 @@
+"""Train one head on a landmark manifest with a signer-independent split.
+
+Usage: python -m models.train --config configs/experiment/isl_isolated.yaml
+Each run writes runs/<time>_<name>/: config.yaml, metrics.csv, summary.json, best.pt.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import json
+import math
+import random
+import subprocess
+import time
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import torch
+import yaml
+from torch import nn
+from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
+
+from data.augment import Augmenter
+from data.manifest import Sample, load_landmarks, read_manifest
+from data.preprocess import (
+    N_FEATURES,
+    build_features,
+    canonicalize,
+    fit_length,
+    normalize,
+    select_points,
+)
+from data.splits import apply_split
+from models.model import ModelConfig, SignModel
+
+
+class LandmarkDataset(Dataset[tuple[torch.Tensor, torch.Tensor, int]]):
+    """Keeps canonical selected points in memory (~35 KB a clip); builds features per item."""
+
+    def __init__(
+        self,
+        samples: list[Sample],
+        root: Path,
+        labels: list[str],
+        max_len: int,
+        augment: Augmenter | None = None,
+    ) -> None:
+        idx = {g: i for i, g in enumerate(labels)}
+        self.items = [s for s in samples if s.gloss in idx]
+        self.y = [idx[s.gloss] for s in self.items]
+        self.pts = [canonicalize(select_points(load_landmarks(root, s.path))) for s in self.items]
+        self.max_len, self.augment = max_len, augment
+
+    def __len__(self) -> int:
+        return len(self.items)
+
+    def __getitem__(self, i: int) -> tuple[torch.Tensor, torch.Tensor, int]:
+        pts = self.pts[i]
+        if self.augment is not None:
+            pts = self.augment(pts.copy())
+        x, m = fit_length(*build_features(normalize(pts)), self.max_len)
+        return torch.from_numpy(x), torch.from_numpy(m), self.y[i]
+
+
+def git_commit() -> str:
+    try:
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    except Exception:
+        return "unknown"
+
+
+@torch.no_grad()
+def evaluate(model: SignModel, loader: DataLoader, head: str, device: str) -> dict[str, float]:
+    model.eval()
+    n = top1 = top5 = 0
+    loss = 0.0
+    for x, m, y in loader:
+        x, m, y = x.to(device), m.to(device), y.to(device)
+        logits = model(x, m, head)
+        loss += nn.functional.cross_entropy(logits, y, reduction="sum").item()
+        k = min(5, logits.shape[1])
+        top = logits.topk(k, -1).indices
+        top1 += (top[:, 0] == y).sum().item()
+        top5 += (top == y[:, None]).any(1).sum().item()
+        n += len(y)
+    return {"loss": loss / max(n, 1), "top1": top1 / max(n, 1), "top5": top5 / max(n, 1)}
+
+
+def train(cfg: dict[str, Any], runs_dir: str | Path = "runs") -> Path:
+    seed = int(cfg.get("seed", 42))
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+
+    manifest = Path(cfg["manifest"])
+    root = manifest.parent
+    samples = read_manifest(manifest)
+    split = json.loads(Path(cfg["split"]).read_text())
+    parts = {p: apply_split(samples, split, p) for p in ("train", "val", "test")}
+    labels = sorted({s.gloss for s in parts["train"]})
+    max_len = int(cfg["max_len"])
+    aug = Augmenter(seed=seed) if cfg.get("augment", True) else None
+    ds = {
+        p: LandmarkDataset(parts[p], root, labels, max_len, aug if p == "train" else None)
+        for p in parts
+    }
+
+    counts = Counter(ds["train"].y)
+    weights = [1.0 / counts[y] for y in ds["train"].y]
+    bs = int(cfg["batch_size"])
+    train_dl = DataLoader(ds["train"], bs, sampler=WeightedRandomSampler(weights, len(weights)))
+    val_dl = DataLoader(ds["val"], bs)
+    test_dl = DataLoader(ds["test"], bs)
+
+    mcfg = yaml.safe_load(Path(cfg["model"]).read_text())
+    mcfg["encoder"].update(in_dim=N_FEATURES, max_len=max_len)
+    head = cfg["head"]
+    mcfg["heads"] = [{"name": head, "type": "classification", "num_classes": len(labels)}]
+    model = SignModel(ModelConfig.from_dict(mcfg)).to(device)
+
+    epochs = int(cfg["epochs"])
+    opt = torch.optim.AdamW(
+        model.parameters(), float(cfg["lr"]), weight_decay=float(cfg["weight_decay"])
+    )
+    steps = epochs * max(1, len(train_dl))
+    warm = int(cfg.get("warmup_epochs", 2)) * max(1, len(train_dl))
+    sched = torch.optim.lr_scheduler.LambdaLR(
+        opt,
+        lambda s: min(1.0, (s + 1) / max(1, warm))
+        * 0.5
+        * (1 + math.cos(math.pi * min(1.0, s / steps))),
+    )
+    loss_fn = nn.CrossEntropyLoss(label_smoothing=float(cfg.get("label_smoothing", 0.1)))
+    use_amp = device == "cuda"
+    scaler = torch.amp.GradScaler(enabled=use_amp)
+
+    run = Path(runs_dir) / f"{time.strftime('%Y%m%d-%H%M%S')}_{cfg['name']}"
+    run.mkdir(parents=True)
+    (run / "config.yaml").write_text(yaml.safe_dump({**cfg, "model_config": mcfg}))
+    best, bad, patience = -1.0, 0, int(cfg.get("patience", 10))
+    with open(run / "metrics.csv", "w", newline="") as f:
+        log = csv.writer(f)
+        log.writerow(["epoch", "train_loss", "val_loss", "val_top1", "val_top5", "lr", "sec"])
+        for ep in range(epochs):
+            model.train()
+            t0, tot, n = time.time(), 0.0, 0
+            for x, m, y in train_dl:
+                x, m, y = x.to(device), m.to(device), y.to(device)
+                with torch.autocast(device, enabled=use_amp):
+                    loss = loss_fn(model(x, m, head), y)
+                opt.zero_grad()
+                scaler.scale(loss).backward()
+                scaler.unscale_(opt)
+                nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                scaler.step(opt)
+                scaler.update()
+                sched.step()
+                tot, n = tot + loss.item() * len(y), n + len(y)
+            v = evaluate(model, val_dl, head, device)
+            log.writerow(
+                [
+                    ep,
+                    round(tot / max(n, 1), 4),
+                    round(v["loss"], 4),
+                    round(v["top1"], 4),
+                    round(v["top5"], 4),
+                    f"{sched.get_last_lr()[0]:.2e}",
+                    round(time.time() - t0, 1),
+                ]
+            )
+            f.flush()
+            print(f"epoch {ep:3d} train_loss {tot / max(n, 1):.3f} val_top1 {v['top1']:.3f}")
+            if v["top1"] > best:
+                best, bad = v["top1"], 0
+                torch.save(
+                    {
+                        "state_dict": model.state_dict(),
+                        "model_config": mcfg,
+                        "labels": labels,
+                        "head": head,
+                        "max_len": max_len,
+                    },
+                    run / "best.pt",
+                )
+            else:
+                bad += 1
+                if bad >= patience:
+                    print(f"early stop at epoch {ep}")
+                    break
+
+    model.load_state_dict(torch.load(run / "best.pt")["state_dict"])
+    summary = {
+        "name": cfg["name"],
+        "seed": seed,
+        "git_commit": git_commit(),
+        "device": device,
+        "signer_independent": split.get("signer_independent", False),
+        "n": {p: len(ds[p]) for p in ds},
+        "num_classes": len(labels),
+        "best_val_top1": best,
+        "test": evaluate(model, test_dl, head, device),
+    }
+    (run / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    print(json.dumps(summary["test"]))
+    return run
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--config", required=True)
+    ap.add_argument("--runs-dir", default="runs")
+    a = ap.parse_args()
+    print("run:", train(yaml.safe_load(Path(a.config).read_text()), a.runs_dir))
+
+
+if __name__ == "__main__":
+    main()

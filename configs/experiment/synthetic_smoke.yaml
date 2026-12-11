@@ -1,0 +1,16 @@
+# Pipeline smoke run on generated data. Its accuracy means nothing about sign recognition.
+name: synthetic_smoke
+seed: 42
+manifest: cache/landmarks/synthetic/manifest.csv
+split: data/splits/synthetic.json
+model: configs/model/transformer.yaml
+head: synthetic_isolated
+max_len: 64
+batch_size: 64
+epochs: 15
+lr: 1.0e-3
+weight_decay: 0.05
+warmup_epochs: 1
+label_smoothing: 0.1
+patience: 5
+augment: true

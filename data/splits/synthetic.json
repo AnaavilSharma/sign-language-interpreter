@@ -1,0 +1,18 @@
+{
+  "signer_independent": true,
+  "seed": 0,
+  "test": [
+    "syn04"
+  ],
+  "val": [
+    "syn01"
+  ],
+  "train": [
+    "syn00",
+    "syn02",
+    "syn03",
+    "syn05",
+    "syn06",
+    "syn07"
+  ]
+}

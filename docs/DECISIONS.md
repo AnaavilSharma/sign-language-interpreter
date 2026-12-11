@@ -1,0 +1,72 @@
+# Decisions
+
+Each entry: what we chose, why, and what it costs. Newest last.
+
+## D1. Name: SignBridge
+A working name for the repository and window titles. Change freely.
+
+## D2. MediaPipe Tasks `HolisticLandmarker`, not the legacy Holistic solution
+MediaPipe 1.3 (the current release, installed by `uv sync`) no longer ships `mp.solutions`.
+The Tasks API offers a `HolisticLandmarker` with the same outputs, so we use it.
+The model file is downloaded by `scripts/setup.sh` and pinned by SHA-256.
+
+## D3. Raw storage in the 543-point Kaggle layout
+Raw landmarks are stored as `(T, 543, 3)` float32 with NaN for missing points, in the
+same order as the Google Kaggle ASL datasets (face 468, left hand 21, pose 33, right hand 21).
+Phase 2 can read the Kaggle ASL parquet files with no re-extraction. Costs about 6.5 KB
+per frame before compression; acceptable for a cache.
+
+## D4. Model input is 73 points, x and y only
+Both hands (42), 9 upper-body pose points and 22 face points (lips, eyebrows, eyes).
+We drop z: MediaPipe's z for hands and face is relative and noisy across cameras. The
+ablation in Phase 7 (hands / +pose / +face) will tell us whether the face points earn their place.
+
+## D5. Missing points: presence flags, not invented values
+The spec says "mask missing hands rather than zero-filling them". The model input has
+fixed width, so a missing point must hold some number. We store 0 *and* give the model
+three per-frame presence flags (left hand, right hand, face); velocities and accelerations
+that touch a missing frame are 0, and frames with no hands are dropped from isolated clips
+and masked out of attention. So the model is always told when data is missing.
+
+## D6. Dominant-hand canonicalisation by motion
+Per clip (or live segment) the hand with more wrist motion is the dominant hand; if that is
+the left slot, the clip is mirrored and left/right parts swapped. This handles left-handed
+signers with no user setting. Risk: two-handed symmetric signs can flip; the 10% mirror
+augmentation teaches the model to cope. A manual handedness setting is planned for the UI.
+
+## D7. Preprocessing in NumPy, shared by training and Python inference
+The same functions (`data/preprocess.py`) feed training and the live pipeline, so there is
+no train/serve skew in Python. The browser (Phase 6) needs the same maths in TypeScript or
+inside the ONNX graph; we will decide then, with a parity test against these functions.
+
+## D8. Fixed-length windows of 64 frames
+Isolated clips are trimmed to hand-present frames, uniformly subsampled if longer than 64,
+and padded with an attention mask. A fixed length keeps the ONNX graph static.
+Window length is one of the Phase 7 ablations.
+
+## D9. Rotary position encoding, hand-written attention
+`nn.TransformerEncoderLayer` cannot do rotary encoding, so attention is written out
+(about 30 lines). Masking adds -1e4, not -inf, so a fully padded row cannot produce NaN.
+
+## D10. Vocabulary comes from the training data
+A head's classes are the sorted glosses in the training split, saved as `labels.json` next to
+the model. The language config lists the demo vocabulary to record, not the class order.
+
+## D11. Synthetic data for tests and smoke runs only
+`data/synthetic.py` generates fake landmark clips so the whole pipeline can be built and
+tested before real data exists. Its accuracy numbers mean nothing and must never be reported
+as results. Every synthetic artefact is named `synthetic_*`.
+
+## D12. Signer-independent splits are refused when they are impossible
+`data/splits.py` raises if a manifest has fewer than 3 distinct signers, rather than
+silently falling back to a random split. INCLUDE's file layout does not carry signer IDs
+(to check, see DATASETS.md); until it does, INCLUDE results cannot be called signer-independent.
+
+## D13. Python desktop demo first, browser app in Phase 6
+Phase 1's live demo is the OpenCV desktop fallback from the architecture section, so the
+model can be shown live before the React app exists.
+
+## D14. Phase 1 recorder is a command-line tool
+Data collection has to start long before Phase 6, so `data/record_cli.py` records
+landmark-only takes with consent, a countdown and an optional reference clip. The in-app
+recorder in Phase 6 replaces it and keeps the same manifest format.

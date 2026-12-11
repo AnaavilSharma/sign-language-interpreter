@@ -1,0 +1,7 @@
+# Shared encoder. in_dim and max_len are filled in by the trainer.
+encoder:
+  d_model: 192
+  n_layers: 4
+  n_heads: 4
+  ff_mult: 2
+  dropout: 0.1

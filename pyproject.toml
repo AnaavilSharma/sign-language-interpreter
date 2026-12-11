@@ -1,0 +1,36 @@
+[project]
+name = "signbridge"
+version = "0.1.0"
+description = "Multilingual, extensible, CPU-only sign language interpretation platform (ISL first, ASL second)."
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "numpy>=1.26,<3",
+    "pyyaml>=6",
+    "torch>=2.3",
+    "onnx>=1.16",
+    "onnxruntime>=1.18",
+    "mediapipe>=0.10.14",
+    "opencv-python>=4.9",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.5", "black>=24", "mypy>=1.10", "types-PyYAML", "onnxscript"]
+
+[tool.setuptools]
+packages = ["data", "models", "inference"]
+
+[tool.black]
+line-length = 100
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+ignore_missing_imports = true
+files = ["data", "models", "inference"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

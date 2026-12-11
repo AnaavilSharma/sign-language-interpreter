@@ -1,0 +1,49 @@
+# Indian Sign Language. Adding a language = a new file like this + a head in the experiment config.
+language: isl
+name: Indian Sign Language
+datasets:
+  - INCLUDE           # docs/DATASETS.md
+  - isl_team          # team recordings with data/record_cli.py
+# Help-desk demo vocabulary (hospital and campus). Record each sign from its ISLRTC
+# dictionary entry and have a fluent signer check the recordings where possible.
+demo_vocabulary:
+  - hello
+  - thank you
+  - please
+  - sorry
+  - yes
+  - "no"
+  - help
+  - doctor
+  - nurse
+  - hospital
+  - medicine
+  - pain
+  - water
+  - food
+  - toilet
+  - where
+  - what
+  - when
+  - who
+  - how
+  - name
+  - i
+  - you
+  - good
+  - bad
+  - fine
+  - emergency
+  - wait
+  - come
+  - go
+  - today
+  - tomorrow
+  - time
+  - phone
+  - family
+  - friend
+  - understand
+  - again
+  - deaf
+  - college

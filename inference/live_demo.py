@@ -1,0 +1,168 @@
+"""Live webcam demo (Python/OpenCV desktop version; the browser app arrives in Phase 6).
+
+Usage: python -m inference.live_demo --model artifacts/isl_isolated [--camera 0] [--fp32]
+Keys: q quit, l landmark overlay, d debug overlay (FPS and latency), c clear history.
+Video stays on this machine; only landmarks reach the model.
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import time
+from collections import deque
+
+import cv2
+import numpy as np
+
+from data import layout as L
+from data.extract import HolisticExtractor
+from inference.pipeline import LiveRecognizer, OnnxClassifier
+
+log = logging.getLogger("live_demo")
+FONT = cv2.FONT_HERSHEY_SIMPLEX
+WHITE, GREEN, YELLOW, RED = (255, 255, 255), (80, 220, 80), (0, 215, 255), (60, 60, 255)
+
+
+def guidance(bgr: np.ndarray, raw: np.ndarray) -> str | None:
+    if float(cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY).mean()) < 50:
+        return "Too dark: add light in front of you"
+    if np.isnan(raw[[L.POSE0 + 11, L.POSE0 + 12], 0]).any():
+        return "Move back: both shoulders should be visible"
+    if np.isnan(raw[L.LHAND0 : L.LHAND0 + 21, 0]).all() and np.isnan(raw[L.RHAND0 :, 0]).all():
+        return "Hands not visible: raise your hands into the frame"
+    return None
+
+
+def draw_landmarks(img: np.ndarray, raw: np.ndarray) -> None:
+    h, w = img.shape[:2]
+    for i in L.SELECTED:
+        x, y = raw[i, :2]
+        if np.isfinite(x):
+            # The display is mirrored, so mirror x when drawing.
+            cv2.circle(
+                img, (int((1 - x) * w), int(y * h)), 2, GREEN if i >= L.LHAND0 else YELLOW, -1
+            )
+
+
+def text(img: np.ndarray, s: str, org: tuple[int, int], scale: float = 0.7, color=WHITE) -> None:
+    cv2.putText(img, s, org, FONT, scale, (0, 0, 0), 4, cv2.LINE_AA)
+    cv2.putText(img, s, org, FONT, scale, color, 2, cv2.LINE_AA)
+
+
+def open_camera(index: int) -> cv2.VideoCapture | None:
+    cap = cv2.VideoCapture(index)
+    if not cap.isOpened():
+        return None
+    cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+    cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+    return cap
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument(
+        "--model", required=True, help="folder with model*.onnx, labels.json, card.json"
+    )
+    ap.add_argument("--camera", type=int, default=0)
+    ap.add_argument("--fp32", action="store_true")
+    ap.add_argument("--threshold", type=float, default=0.5)
+    a = ap.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+
+    rec: LiveRecognizer | None = None
+    banner = ""
+    try:
+        clf = OnnxClassifier(a.model, int8=not a.fp32)
+        clf.warm_up()  # demo mode: the first real prediction is not slowed by lazy init
+        rec = LiveRecognizer(clf, threshold=a.threshold)
+    except Exception as e:  # keep the camera and landmarks running so the failure is visible
+        log.error("model load failed: %s", e)
+        banner = f"Model not loaded ({type(e).__name__}); showing landmarks only"
+    extractor = HolisticExtractor()
+
+    cap = open_camera(a.camera)
+    history: deque[str] = deque(maxlen=8)
+    show_lm, debug = True, False
+    fps, t_prev, last_try, model_ms, lm_ms = 0.0, time.perf_counter(), 0.0, 0.0, 0.0
+    while True:
+        ok, frame = cap.read() if cap is not None else (False, None)
+        if not ok or frame is None:
+            img: np.ndarray = np.zeros((480, 640, 3), np.uint8)
+            text(img, "Camera not available: reconnecting...", (20, 240), color=RED)
+            if time.time() - last_try > 1.0:  # retry without crashing on disconnect
+                last_try = time.time()
+                if cap is not None:
+                    cap.release()
+                cap = open_camera(a.camera)
+            cv2.imshow("SignBridge", img)
+            if cv2.waitKey(30) & 0xFF == ord("q"):
+                break
+            continue
+
+        t0 = time.perf_counter()
+        raw = extractor(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))  # unmirrored, as in training data
+        lm_ms = (time.perf_counter() - t0) * 1000
+        img = cv2.flip(frame, 1)
+        if show_lm:
+            draw_landmarks(img, raw)
+
+        top3: list[tuple[str, float]] = []
+        signing = False
+        if rec is not None:
+            res = rec.push(raw)
+            top3, signing = res.top3, res.signing
+            if res.model_ms:
+                model_ms = res.model_ms
+            if res.accepted:
+                history.append(res.accepted.label)
+                log.info(
+                    "sign=%s conf=%.2f model_ms=%.1f",
+                    res.accepted.label,
+                    res.accepted.confidence,
+                    res.model_ms,
+                )
+
+        now = time.perf_counter()
+        fps = 0.9 * fps + 0.1 / max(now - t_prev, 1e-6)
+        t_prev = now
+
+        hint = guidance(frame, raw)
+        if banner:
+            text(img, banner, (10, 25), 0.55, RED)
+        if hint:
+            text(img, hint, (10, 55), 0.6, YELLOW)
+        if signing:
+            cv2.circle(img, (620, 20), 10, RED, -1)
+        for k, (lab, p) in enumerate(top3):
+            y = 330 + k * 34
+            cv2.rectangle(img, (10, y - 20), (10 + int(200 * p), y + 6), GREEN, -1)
+            text(img, f"{lab}  {p:.0%}", (16, y), 0.65)
+        text(img, " ".join(history), (10, 460), 0.8)
+        if debug:
+            text(
+                img,
+                f"FPS {fps:4.1f}  landmarks {lm_ms:4.1f} ms  model {model_ms:4.1f} ms",
+                (10, 85),
+                0.55,
+                GREEN,
+            )
+        cv2.imshow("SignBridge", img)
+        key = cv2.waitKey(1) & 0xFF
+        if key == ord("q"):
+            break
+        if key == ord("l"):
+            show_lm = not show_lm
+        if key == ord("d"):
+            debug = not debug
+        if key == ord("c"):
+            history.clear()
+
+    if cap is not None:
+        cap.release()
+    extractor.close()
+    cv2.destroyAllWindows()
+
+
+if __name__ == "__main__":
+    main()
