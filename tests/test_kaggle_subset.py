@@ -40,3 +40,26 @@ def test_job_keeps_only_model_points_and_cleans_up(tmp_path: Path, monkeypatch) 
     assert arr[0, L.RHAND0, 0] == pytest.approx(0.5)
     assert np.isnan(arr[0, L.FACE0 + 1, 0])  # face point 1 is not one the model uses
     assert not (tmp_path / "dl").exists()
+
+
+def test_fetch_retries_network_errors_but_not_refusals(tmp_path: Path, monkeypatch) -> None:
+    calls = []
+
+    class Api:
+        def competition_download_file(self, comp, member, path, quiet, unzip):
+            calls.append(member)
+            if member == "refused":
+                err = OSError("403")
+                err.response = type("R", (), {"status_code": 403})()  # type: ignore[attr-defined]
+                raise err
+            if len(calls) < 3:
+                raise ConnectionError("dns down")
+            (Path(path) / "x.parquet").write_bytes(b"")
+
+    monkeypatch.setattr(dl, "_api", lambda: Api())
+    monkeypatch.setattr(dl.time, "sleep", lambda s: None)
+    assert dl.fetch("ok", tmp_path).name == "x.parquet"
+    assert len(calls) == 3
+    with pytest.raises(OSError):
+        dl.fetch("refused", tmp_path)
+    assert calls.count("refused") == 1

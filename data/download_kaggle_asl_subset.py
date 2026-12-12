@@ -15,6 +15,7 @@ import csv
 import shutil
 import tempfile
 import threading
+import time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
@@ -59,11 +60,21 @@ def _api() -> Any:
     return _local.api
 
 
-def fetch(member: str, tmp: Path) -> Path:
-    d = Path(tempfile.mkdtemp(dir=tmp))
-    _api().competition_download_file(COMP, member, path=str(d), quiet=True, unzip=True)
-    (p,) = d.rglob("*.parquet")
-    return p
+def fetch(member: str, tmp: Path, attempts: int = 10) -> Path:
+    """Download one file, waiting through network drops (up to ~8 min) instead of failing."""
+    for k in range(attempts):
+        d = Path(tempfile.mkdtemp(dir=tmp))
+        try:
+            _api().competition_download_file(COMP, member, path=str(d), quiet=True, unzip=True)
+            (p,) = d.rglob("*.parquet")
+            return p
+        except Exception as e:
+            shutil.rmtree(d, ignore_errors=True)
+            status = getattr(getattr(e, "response", None), "status_code", None)
+            if (status is not None and status < 500) or k == attempts - 1:
+                raise  # refused (403, 404) or out of retries: report this file as failed
+            time.sleep(min(60, 2**k))
+    raise AssertionError("unreachable")
 
 
 def _job(member: str, out: Path, rel: str, tmp: Path) -> int:
@@ -119,7 +130,7 @@ def main() -> None:
             batch.append(Sample(f"kaggle_{r['sequence_id']}", rel, "asl", r["sign"].lower(),
                                 f"kaggle_{r['participant_id']}", "kaggle-asl-signs", LICENCE,
                                 n))  # fmt: skip
-            if len(batch) >= 200:
+            if len(batch) >= 50:
                 append_samples(manifest, batch)
                 batch = []
                 print(f"{k}/{len(todo)} fetched, {failed} failed", flush=True)
