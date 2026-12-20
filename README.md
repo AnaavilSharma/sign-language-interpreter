@@ -93,3 +93,22 @@ uv run python -m inference.reverse --text "Good morning Ravi, how are you?"   # 
 uv run python -m inference.reverse --listen 4                                  # speak instead
 ```
 In the live demo, press `v` and speak: the reply plays as signs in the top-right corner.
+
+## Web app (Phase 6)
+
+```bash
+cp .env.example .env          # then set SIGNBRIDGE_SECRET
+(cd web && npm ci && npm run build)
+uv run --env-file .env uvicorn server.app:app --port 8000
+```
+
+Open http://localhost:8000. Pages: Interpreter (two-way conversation), Kiosk (`#/kiosk`, large
+text, full screen), Recorder (`#/recorder`, login + consent, landmarks only), Admin (`#/admin`,
+corrections and deletion on request), About. Create accounts on the server only:
+
+```bash
+uv run python -m server.users add alice --role admin
+```
+
+The browser extracts landmarks itself and sends only those to the local server (D28); camera
+video is never uploaded. For frontend work, run `npm run dev` in `web/` (proxies to port 8000).

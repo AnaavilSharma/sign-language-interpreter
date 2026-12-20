@@ -29,12 +29,12 @@ Updated at the end of Phase 2, 2026-12-11.
 | 4 | Offline speech output | Done (English) | Piper voice, system-voice fallback (`inference/tts.py`, D24); Hindi voice opt-in |
 | 5 | Reverse channel (speech/text to signs) | Done (9 ISL signs) | `inference/reverse.py`, skeleton player, letter cards for fingerspelling (D26); no real alphabet clips |
 | 6 | Fingerspelling heads | Done (code), not trained | ASL importer + CER trainer, ISL letter route (D27); Kaggle rate limit, no ISL alphabet data |
-| 7 | Language selection | Done (desktop demo) | `t` key in `inference/live_demo.py`; auto-detect stretch not started; web UI Phase 6 |
+| 7 | Language selection | Done | desktop `t` key and web selector; auto-detect stretch not started |
 | 8 | Conversation view, export | Not started | Phase 6 |
-| 9 | Kiosk mode | Not started | Phase 6 |
-| 10 | Data recorder (countdown, reference, consent, landmarks only) | Partial | CLI version `data/record_cli.py`; in-app version Phase 6 |
-| 11 | Feedback loop | Not started | Phase 6 |
-| 12 | Admin page | Not started | Phase 6 |
+| 9 | Kiosk mode | Done | `#/kiosk`: large text, no navigation, full-screen button |
+| 10 | Data recorder (countdown, reference, consent, landmarks only) | Done | CLI `data/record_cli.py` and web `#/recorder` (login, consent, countdown, landmarks only); no reference video yet |
+| 11 | Feedback loop | Done (collection) | click a wrong sign to correct it; stored in SQLite, shown in admin; not yet fed back into training |
+| 12 | Admin page | Done | `#/admin`: common mistakes, recordings by signer, delete on request |
 
 ## 4. Non-functional
 | Requirement | Status | Where / note |
@@ -42,7 +42,7 @@ Updated at the end of Phase 2, 2026-12-11.
 | Accuracy targets (90% demo ISL, 85% INCLUDE, 80% ASL) | Waiting on data | export reports signer-independent top-1 in `card.json` |
 | Robustness: left-handed signers | Done | `data/preprocess.py` canonicalise, `tests/test_preprocess.py` |
 | Robustness: lighting, distance, occlusion guidance | Partial | on-screen guidance in `inference/live_demo.py`; robustness tests Phase 7 |
-| WCAG 2.1 AA, keyboard, screen reader | Not started | Phase 6/8 (web app) |
+| WCAG 2.1 AA, keyboard, screen reader | Partial | labels, live regions, focus ring, keyboard-only use; no formal audit yet (Phase 8) |
 | No crash on camera disconnect | Done (not hardware-tested) | reconnect loop in `inference/live_demo.py` |
 | No crash on model load failure | Done (not hardware-tested) | landmarks-only mode with banner |
 | No crash on LLM timeout | Done | fallback to glosses on timeout/error (`tests/test_sentence.py`) |
@@ -62,7 +62,7 @@ Updated at the end of Phase 2, 2026-12-11.
 | 8 | faster-whisper, Piper | Done | `inference/stt.py`, `inference/tts.py`; `python -m inference.voice_check` |
 | 9 | Text to gloss to clips | Not started | Phase 5 |
 | 10 | ONNX export, int8, onnxruntime (backend) | Done | `models/export.py` |
-| 10 | onnxruntime-web in browser | Not started | Phase 6 |
+| 10 | onnxruntime-web in browser | Not done (deviation, D28) | browser runs MediaPipe; the model runs on the local server |
 
 ## 6. Data
 | Requirement | Status | Where / note |
@@ -100,11 +100,11 @@ Updated at the end of Phase 2, 2026-12-11.
 ## 9-11. Backend, frontend, security
 | Requirement | Status | Where / note |
 |---|---|---|
-| FastAPI, WebSocket, REST, DB, migrations | Not started | Phase 6 |
+| FastAPI, WebSocket, REST, DB, migrations | Done (SQLite, no migrations tool) | `server/app.py`, `tests/test_server.py` |
 | React app and pages | Not started | Phase 6 |
 | Landmarks-only processing and storage | Done (Phase 1 scope) | demo, recorder |
-| Consent screen + deletion on request | Partial | consent prompt + log in recorder; deletion steps in DATASETS.md; UI Phase 6 |
-| Auth, secrets, .env.example, LLM sanitising | Not started | Phase 4/6 |
+| Consent screen + deletion on request | Done | web recorder consent + admin deletion (tested) |
+| Auth, secrets, .env.example, LLM sanitising | Done | scrypt + 30 min tokens; `.env.example`; LLM output schema + faithfulness check (D23); request size limits |
 | Pinned dependencies | Done | `uv.lock` |
 | Dependency scanning | Not started | Phase 8 |
 

@@ -168,3 +168,18 @@ rules must be accepted separately. ISL: no alphabet dataset is available to us; 
 isolated letter clips -> letter classifier (models/train.py) -> spelled words by stitching
 letters (models/train_ctc.py, configs/experiment/isl_fingerspell.yaml). Neither has been
 trained, so there is no CER yet; the reverse channel shows letter cards meanwhile (D26).
+
+## D28. Web app: landmarks in the browser, the model on the local server
+The browser runs MediaPipe Holistic (tasks-vision 1.5, WASM, CPU, served from our own server so
+it works offline) and sends only the 73 points the model uses (146 numbers a frame) over a
+WebSocket to the FastAPI server on the same machine, which runs the same ONNX model, segmenter
+and vocabulary check as the desktop demo. Video never leaves the browser.
+Deviation from the spec: the model does not run in the browser with onnxruntime-web. One code
+path for segmenting, the vocabulary check, the LLM and speech is easier to keep correct than a
+second TypeScript copy, and the server is local anyway. onnxruntime-web stays possible later
+(the ONNX file is the same) if the app must work with no server at all.
+Auth: scrypt-hashed passwords, HMAC-signed tokens that expire after 30 minutes, standard library
+only; accounts are created on the server with `python -m server.users add`, never through the
+web. The recorder requires login and ticked consent, stores the consent statement, and saves
+landmarks only. Admins can delete a signer's recordings on request (files, manifest rows, and
+consent marked withdrawn). SQLite only; Postgres not needed at this scale.

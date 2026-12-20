@@ -13,7 +13,7 @@ demo_vocabulary:
   - thank you
   - please
   - sorry
-  - yes
+  - "yes"
   - "no"
   - help
   - doctor
