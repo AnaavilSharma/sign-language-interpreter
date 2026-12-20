@@ -16,10 +16,12 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import yaml
 
 from data import layout as L
 from data.extract import HolisticExtractor
 from inference.languages import Language, load_languages, load_recognizers
+from inference.vocab_check import from_language_config, speak
 
 log = logging.getLogger("live_demo")
 FONT = cv2.FONT_HERSHEY_SIMPLEX
@@ -61,6 +63,11 @@ def open_camera(index: int) -> cv2.VideoCapture | None:
     return cap
 
 
+def _lang_cfg(code: str) -> dict:
+    p = Path("configs/lang") / f"{code}.yaml"
+    return yaml.safe_load(p.read_text()) if p.exists() else {}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--lang", default="isl", help="language to start in")
@@ -68,6 +75,10 @@ def main() -> None:
     ap.add_argument("--camera", type=int, default=0)
     ap.add_argument("--fp32", action="store_true")
     ap.add_argument("--threshold", type=float, default=0.5)
+    ap.add_argument("--no-speech", action="store_true", help="do not speak checked sentences")
+    ap.add_argument(
+        "--pause", type=float, default=1.5, help="seconds without a sign = sentence end"
+    )
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -82,6 +93,9 @@ def main() -> None:
     banner = "" if recs else "No model loaded; showing landmarks only"
     if errors and recs:
         banner = "Not loaded: " + ", ".join(errors)
+    checkers = {code: from_language_config(_lang_cfg(code), recs[code].clf.labels) for code in recs}
+    sentence: list[str] = []
+    last_sign = time.time()
     extractor = HolisticExtractor()
 
     cap = open_camera(a.camera)
@@ -117,14 +131,26 @@ def main() -> None:
             top3, signing = res.top3, res.signing
             if res.model_ms:
                 model_ms = res.model_ms
+            checked = checkers[lang].check(res.top3) if res.accepted else None
             if res.accepted:
-                history.append(res.accepted.label)
+                last_sign = time.time()
                 log.info(
-                    "sign=%s conf=%.2f model_ms=%.1f",
+                    "sign=%s conf=%.2f model_ms=%.1f checked=%s",
                     res.accepted.label,
                     res.accepted.confidence,
                     res.model_ms,
+                    checked.word if checked else "(dropped: unsure)",
                 )
+            if checked:
+                history.append(checked.word + ("*" if checked.changed else ""))
+                sentence.append(checked.word)
+            if sentence and time.time() - last_sign > a.pause:  # signer paused: say it
+                said = " ".join(sentence)
+                log.info("speak=%r", said)
+                if not a.no_speech:
+                    speak(said)
+                sentence.clear()
+                checkers[lang].reset()
 
         now = time.perf_counter()
         fps = 0.9 * fps + 0.1 / max(now - t_prev, 1e-6)

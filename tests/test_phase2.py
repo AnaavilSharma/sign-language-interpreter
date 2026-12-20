@@ -163,3 +163,16 @@ def test_kaggle_import_reads_zip_without_unzipping(tmp_path: Path) -> None:
     )
     (s,) = read_manifest(out / "manifest.csv")
     assert (s.gloss, s.signer_id, s.n_frames) == ("tv", "kaggle_7", 2)
+
+
+def test_clip_split_keeps_given_test_clips_and_is_disjoint() -> None:
+    from data.manifest import Sample
+    from data.splits import apply_split, clip_split
+
+    ss = [Sample(f"s{i}", f"c/{i}.npz", "isl", "hello", "unknown", "x", "y", 10) for i in range(20)]
+    sp = clip_split(ss, {"c/0.npz", "c/1.npz"})
+    assert sp["signer_independent"] is False
+    parts = {k: {s.path for s in apply_split(ss, sp, k)} for k in ("train", "val", "test")}
+    assert parts["test"] == {"c/0.npz", "c/1.npz"}
+    assert not parts["train"] & parts["val"] and not parts["train"] & parts["test"]
+    assert sum(len(v) for v in parts.values()) == 20

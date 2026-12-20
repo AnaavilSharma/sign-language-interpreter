@@ -5,3 +5,21 @@ artifact: artifacts/asl_isolated   # exported model folder used by the live demo
 datasets:
   - asl_kaggle   # data/import_kaggle_asl.py
   - asl_wlasl    # data/import_wlasl.py
+phrases:
+  - hello | how | you
+  - thankyou
+  - where | bathroom
+  - i | hungry
+  - you | name | what
+  - please | help
+  - mom | dad | home
+# Label -> words to speak (Kaggle asl-signs labels run words together).
+spoken:
+  callonphone: call on phone
+  frenchfries: french fries
+  glasswindow: glass window
+  hesheit: he
+  minemy: my
+  owie: ouch
+  TV: TV
+  thankyou: thank you

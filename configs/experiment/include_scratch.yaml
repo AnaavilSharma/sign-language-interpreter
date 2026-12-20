@@ -1,0 +1,17 @@
+# INCLUDE (ISL) trained from scratch, to compare with ASL pre-training (hypothesis H1).
+name: include_scratch
+seed: 42
+manifest: cache/landmarks/include/manifest.csv
+split: data/splits/include.json
+model: configs/model/transformer.yaml
+head: isl_include
+max_len: 64
+batch_size: 128
+epochs: 80
+lr: 1.0e-3
+weight_decay: 0.05
+warmup_epochs: 3
+label_smoothing: 0.1
+patience: 10
+augment: true
+num_workers: 2

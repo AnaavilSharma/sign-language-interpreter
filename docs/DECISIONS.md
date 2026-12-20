@@ -96,3 +96,27 @@ video not kept) and cuts samples from a labels CSV (isolated signs) or subtitles
 for Phase 4). With neither, it only proposes motion-detected segments with blank glosses for a
 person to fill in. Inventing labels (for example from speech or captions aligned word by word)
 would put wrong examples into training without anyone noticing.
+
+## D19. ISL data comes from public videos (INCLUDE); team recordings are optional
+The team cannot record signers, so ISL training uses INCLUDE (CC BY 4.0), fetched one category
+at a time (`scripts/get_include.sh`); only landmarks are kept, videos are deleted after
+extraction. INCLUDE publishes no signer IDs, so its split is the authors' test list plus a
+random validation share, by clip (`clip_split`). Such results are marked
+`signer_independent: false` and must not be reported as unseen-signer accuracy. YouTube-style
+lesson videos are not used unless their licence allows it and labels exist (D18).
+
+## D20. Vocabulary check before speech, no LLM in the loop yet
+Each accepted sign's top-3 candidates are rescored with a bigram prior from example phrases in
+the language config, uncertain signs are dropped, and labels map to spoken words
+(`inference/vocab_check.py`, well under 1 ms per sign). The prior only chooses between the
+model's own candidates; it cannot add a sign. The LLM sentence builder (Phase 4) comes after it.
+
+## D21. Overfitting is watched, not just guarded
+Early stopping on validation accuracy, dropout, weight decay, label smoothing, augmentation and
+class balancing were already in place. Training now also logs train accuracy (on augmented
+clips) and `overfit_gap` in summary.json. `scripts/run_all.sh` picks between ISL-from-scratch
+and ASL-pretrained by validation accuracy only; the test set is used once, for the report.
+
+## D22. Offline speech: system voice now, Piper later
+`speak()` uses macOS `say` or `espeak-ng` in a background process, so speech never blocks the
+video loop. shortcut: no Hindi voice; Piper (English + Hindi) replaces it in Phase 4.

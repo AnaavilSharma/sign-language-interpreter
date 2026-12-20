@@ -71,9 +71,11 @@ def fetch(member: str, tmp: Path, attempts: int = 10) -> Path:
         except Exception as e:
             shutil.rmtree(d, ignore_errors=True)
             status = getattr(getattr(e, "response", None), "status_code", None)
-            if (status is not None and status < 500) or k == attempts - 1:
-                raise  # refused (403, 404) or out of retries: report this file as failed
-            time.sleep(min(60, 2**k))
+            # Kaggle answers throttling with 429, then 404 for files that exist; only 401/403 mean
+            # we are truly refused.
+            if status in (401, 403) or k == attempts - 1:
+                raise
+            time.sleep(min(120, 2 ** (k + 3)) if status in (404, 429) else min(60, 2**k))
     raise AssertionError("unreachable")
 
 

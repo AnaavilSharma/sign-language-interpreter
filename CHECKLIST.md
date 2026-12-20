@@ -26,7 +26,7 @@ Updated at the end of Phase 2, 2026-12-11.
 | 1 | Isolated ASL | Waiting on data | `configs/experiment/asl_isolated.yaml`, `data/import_kaggle_asl.py` |
 | 2 | Continuous signing, CTC, auto boundaries | Partial | motion boundaries done (`inference/segmentation.py`); CTC Phase 4 |
 | 3 | Gloss to English/Hindi sentence | Not started | Phase 4 |
-| 4 | Offline speech output | Not started | Phase 4 |
+| 4 | Offline speech output | Partial | vocabulary-checked signs spoken via system voice (`inference/vocab_check.py`, D22); Piper Phase 4 |
 | 5 | Reverse channel (speech/text to signs) | Not started | Phase 5 |
 | 6 | Fingerspelling heads | Not started | Phase 3 |
 | 7 | Language selection | Done (desktop demo) | `t` key in `inference/live_demo.py`; auto-detect stretch not started; web UI Phase 6 |
@@ -67,14 +67,14 @@ Updated at the end of Phase 2, 2026-12-11.
 ## 6. Data
 | Requirement | Status | Where / note |
 |---|---|---|
-| INCLUDE | Waiting on data | `data/download_include.py`; signer IDs unresolved (DATASETS.md) |
+| INCLUDE | In progress | `scripts/get_include.sh` downloading; clip split from authors' test list (D19), not signer-independent |
 | Team recordings: 30-50 signs, 6+ people, 20+ takes | Waiting on data | 40-sign list `configs/lang/isl.yaml`, `data/record_cli.py` |
 | Kaggle ASL, WLASL | Waiting on data | `data/import_kaggle_asl.py`, `data/import_wlasl.py` |
 | ASL fingerspelling | Not started | Phase 3 |
 | Videos from the internet (user request) | Done | `data/import_url.py`, `tests/test_import_url.py` (D16) |
 | Long-form videos for training (user request) | Done (tool); no video imported yet | `data/import_long_video.py`, `tests/test_long_video.py` (D18) |
 | Synthetic continuous sequences | Partial | synthetic stream used in `tests/test_integration.py`; real-clip stitching Phase 4 |
-| Download scripts / manual steps | Done for Phase 2 sets | INCLUDE script; Kaggle and WLASL manual steps in importer docstrings |
+| Download scripts / manual steps | Done; one command `scripts/run_all.sh` | INCLUDE script; Kaggle and WLASL manual steps in importer docstrings |
 | Landmark cache + manifest with signer, language, gloss, source, licence | Done | `data/manifest.py`, `data/extract.py` |
 | Fixed signer-independent split in repo | Partial | `data/splits.py`; only `data/splits/synthetic.json` exists so far |
 | Augmentation (all listed kinds) | Done | `data/augment.py` |

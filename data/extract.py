@@ -79,6 +79,8 @@ def extract_video(
             ok, bgr = cap.read()
             if not ok:
                 break
+            if bgr.shape[1] > 960:  # 1080p input is ~4x slower and gives no better landmarks
+                bgr = cv2.resize(bgr, (960, round(bgr.shape[0] * 960 / bgr.shape[1])))
             frames.append(ex(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB), int(i * 1000 / fps)))
             i += 1
             if progress and i % 1000 == 0:

@@ -34,8 +34,47 @@ def make_split(
     }
 
 
+def clip_split(
+    samples: list[Sample], test_paths: set[str], seed: int = 0, val: float = 0.15
+) -> dict[str, object]:
+    """Split by clip, for datasets without signer IDs (INCLUDE). NOT signer-independent:
+    the same person can appear in train and test, so results overstate unseen-signer accuracy."""
+    rest = sorted(s.path for s in samples if s.path not in test_paths)
+    random.Random(seed).shuffle(rest)
+    n_val = round(len(rest) * val)
+    return {
+        "signer_independent": False,
+        "by": "clip",
+        "seed": seed,
+        "test": sorted(s.path for s in samples if s.path in test_paths),
+        "val": sorted(rest[:n_val]),
+        "train": sorted(rest[n_val:]),
+    }
+
+
+def _key(path: str) -> str:
+    """Last folder + file stem, lower case: 'Greetings/48. Hello/MVI_0029.MOV' -> '48. hello/mvi_0029'."""
+    parts = Path(path.replace("\\", "/")).with_suffix("").parts
+    return "/".join(parts[-2:]).lower()
+
+
+def _match_test_list(samples: list[Sample], csvs: list[str]) -> set[str]:
+    import csv
+
+    want = set()
+    for c in csvs:
+        for row in csv.reader(open(c, newline="")):
+            want |= {_key(v) for v in row if "/" in v or "\\" in v}
+    test = {s.path for s in samples if _key(s.path) in want}
+    if not test:
+        raise ValueError(f"no manifest clip matches the test list {csvs}")
+    return test
+
+
 def apply_split(samples: list[Sample], split: dict[str, object], part: str) -> list[Sample]:
     keep = set(split[part])  # type: ignore[call-overload]
+    if split.get("by") == "clip":
+        return [s for s in samples if s.path in keep]
     return [s for s in samples if s.signer_id in keep]
 
 
@@ -44,8 +83,20 @@ def main() -> None:
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument(
+        "--test-list",
+        nargs="+",
+        help="CSV(s) naming the test videos (dataset authors' split); used when signer IDs are missing",
+    )
     a = ap.parse_args()
-    split = make_split(read_manifest(a.manifest), a.seed)
+    samples = read_manifest(a.manifest)
+    if len({s.signer_id for s in samples} - {"unknown"}) >= 3 or not a.test_list:
+        split = make_split(samples, a.seed)
+    else:
+        split = clip_split(samples, _match_test_list(samples, a.test_list), a.seed)
+        print(
+            "WARNING: no signer IDs; clip split from the authors' test list, NOT signer-independent"
+        )
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(split, indent=2) + "\n")
     sizes = ", ".join(f"{k}={len(split[k])} signers" for k in ("train", "val", "test"))  # type: ignore[arg-type]

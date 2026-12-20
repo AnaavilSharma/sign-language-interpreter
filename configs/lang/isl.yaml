@@ -48,3 +48,28 @@ demo_vocabulary:
   - again
   - deaf
   - college
+# Vocabulary check (inference/vocab_check.py): example sentences as gloss sequences ("|" between
+# signs). They only nudge between the model's top candidates; they never add a sign.
+phrases:
+  - hello | how are you
+  - hello | good morning
+  - good morning | how are you
+  - thank you
+  - i | fine | thank you
+  - where | toilet
+  - where | hospital
+  - where | doctor
+  - i | need | doctor
+  - i | pain
+  - i | deaf
+  - you | name | what
+  - i | understand | not
+  - again | please
+  - wait | please
+  - emergency | help
+  - water | please
+  - medicine | when
+  - come | tomorrow
+  - phone | where
+# Label -> words to speak, where they differ.
+spoken: {}

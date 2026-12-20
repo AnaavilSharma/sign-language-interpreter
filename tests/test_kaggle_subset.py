@@ -63,3 +63,21 @@ def test_fetch_retries_network_errors_but_not_refusals(tmp_path: Path, monkeypat
     with pytest.raises(OSError):
         dl.fetch("refused", tmp_path)
     assert calls.count("refused") == 1
+
+
+def test_fetch_waits_through_rate_limiting(tmp_path: Path, monkeypatch) -> None:
+    calls = []
+
+    class Api:
+        def competition_download_file(self, comp, member, path, quiet, unzip):
+            calls.append(member)
+            if len(calls) < 3:
+                err = OSError("429")
+                err.response = type("R", (), {"status_code": 429 if len(calls) == 1 else 404})()  # type: ignore[attr-defined]
+                raise err
+            (Path(path) / "x.parquet").write_bytes(b"")
+
+    monkeypatch.setattr(dl, "_api", lambda: Api())
+    monkeypatch.setattr(dl.time, "sleep", lambda s: None)
+    assert dl.fetch("ok", tmp_path).name == "x.parquet"
+    assert len(calls) == 3

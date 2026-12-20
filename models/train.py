@@ -177,18 +177,23 @@ def train(cfg: dict[str, Any], runs_dir: str | Path = "runs") -> Path:
     run.mkdir(parents=True)
     (run / "config.yaml").write_text(yaml.safe_dump({**cfg, "model_config": mcfg}))
     best, bad, patience = -1.0, 0, int(cfg.get("patience", 10))
+    train_at_best = 0.0
     with open(run / "metrics.csv", "w", newline="") as f:
         log = csv.writer(f)
-        log.writerow(["epoch", "train_loss", "val_loss", "val_top1", "val_top5", "lr", "sec"])
+        log.writerow(
+            ["epoch", "train_loss", "train_top1", "val_loss", "val_top1", "val_top5", "lr", "sec"]
+        )
         for ep in range(epochs):
             model.train()
             for p_ in model.encoder.parameters():  # train only the new head at first
                 p_.requires_grad_(ep >= freeze)
-            t0, tot, n = time.time(), 0.0, 0
+            t0, tot, n, hit = time.time(), 0.0, 0, 0
             for x, m, y in train_dl:
                 x, m, y = x.to(device), m.to(device), y.to(device)
                 with torch.autocast(device, enabled=use_amp):
-                    loss = loss_fn(model(x, m, head), y)
+                    logits = model(x, m, head)
+                    loss = loss_fn(logits, y)
+                hit += int((logits.argmax(1) == y).sum())
                 opt.zero_grad()
                 scaler.scale(loss).backward()
                 scaler.unscale_(opt)
@@ -202,6 +207,7 @@ def train(cfg: dict[str, Any], runs_dir: str | Path = "runs") -> Path:
                 [
                     ep,
                     round(tot / max(n, 1), 4),
+                    round(hit / max(n, 1), 4),
                     round(v["loss"], 4),
                     round(v["top1"], 4),
                     round(v["top5"], 4),
@@ -210,9 +216,12 @@ def train(cfg: dict[str, Any], runs_dir: str | Path = "runs") -> Path:
                 ]
             )
             f.flush()
-            print(f"epoch {ep:3d} train_loss {tot / max(n, 1):.3f} val_top1 {v['top1']:.3f}")
+            print(
+                f"epoch {ep:3d} train_loss {tot / max(n, 1):.3f} "
+                f"train_top1 {hit / max(n, 1):.3f} val_top1 {v['top1']:.3f}"
+            )
             if v["top1"] > best:
-                best, bad = v["top1"], 0
+                best, bad, train_at_best = v["top1"], 0, hit / max(n, 1)
                 torch.save(
                     {
                         "state_dict": model.state_dict(),
@@ -240,6 +249,9 @@ def train(cfg: dict[str, Any], runs_dir: str | Path = "runs") -> Path:
         "n": {p: len(ds[p]) for p in ds},
         "num_classes": len(labels),
         "best_val_top1": best,
+        # Train accuracy is on augmented clips, so a small gap is expected; a large one = overfit.
+        "train_top1_at_best": round(train_at_best, 4),
+        "overfit_gap": round(train_at_best - best, 4),
         "test": evaluate(model, test_dl, head, device),
     }
     (run / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
