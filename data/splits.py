@@ -113,9 +113,7 @@ def main() -> None:
         split = make_split(samples, a.seed)
     else:
         split = clip_split(samples, _match_test_list(samples, a.test_list), a.seed)
-        print(
-            "WARNING: no signer IDs; split by clip, NOT signer-independent"
-        )
+        print("WARNING: no signer IDs; split by clip, NOT signer-independent")
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(split, indent=2) + "\n")
     unit = "clips" if split.get("by") == "clip" else "signers"

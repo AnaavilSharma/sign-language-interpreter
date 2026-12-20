@@ -25,25 +25,18 @@ from torch.utils.data import DataLoader, Dataset
 
 from data.augment import AugmentConfig, Augmenter
 from data.manifest import load_landmarks, read_manifest
-from data.preprocess import build_features, canonicalize, fit_length, normalize, select_points
+from data.preprocess import (
+    build_features,
+    canonicalize,
+    fit_length,
+    normalize,
+    select_points,
+    stitch,
+)
 from data.splits import apply_split
 from models.ctc import ctc_greedy, wer
 from models.model import ModelConfig, SignModel
 from models.train import git_commit, load_encoder
-
-
-def stitch(
-    clips: list[np.ndarray], rng: np.random.Generator, gap: tuple[int, int] = (3, 7)
-) -> np.ndarray:
-    """Join (T, 73, 2) clips with linear transitions between the last and first visible poses."""
-    parts = [clips[0]]
-    for nxt in clips[1:]:
-        a, b = parts[-1][-1], nxt[0]
-        n = int(rng.integers(gap[0], gap[1] + 1))
-        w = np.linspace(0, 1, n + 2)[1:-1, None, None]
-        parts.append((1 - w) * a[None] + w * b[None])  # NaN where either end is missing
-        parts.append(nxt)
-    return np.concatenate(parts).astype(np.float32)
 
 
 class StitchedDataset(Dataset[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]):

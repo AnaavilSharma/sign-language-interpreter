@@ -27,7 +27,7 @@ Updated at the end of Phase 2, 2026-12-11.
 | 2 | Continuous signing, CTC, auto boundaries | Partial | CTC head + stitched-sequence training + WER (`models/train_ctc.py`, D25); not yet in the live demo; no real continuous data |
 | 3 | Gloss to English/Hindi sentence | Partial | English done and checked (`inference/sentence.py`, D23); Hindi display-only, unreliable |
 | 4 | Offline speech output | Done (English) | Piper voice, system-voice fallback (`inference/tts.py`, D24); Hindi voice opt-in |
-| 5 | Reverse channel (speech/text to signs) | Not started | Phase 5 |
+| 5 | Reverse channel (speech/text to signs) | Done (9 ISL signs) | `inference/reverse.py`, skeleton player, letter cards for fingerspelling (D26); no real alphabet clips |
 | 6 | Fingerspelling heads | Not started | Phase 3 |
 | 7 | Language selection | Done (desktop demo) | `t` key in `inference/live_demo.py`; auto-detect stretch not started; web UI Phase 6 |
 | 8 | Conversation view, export | Not started | Phase 6 |

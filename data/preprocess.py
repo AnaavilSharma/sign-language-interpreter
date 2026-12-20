@@ -143,3 +143,17 @@ def preprocess(
         pts = augment(pts)
     feats, mask = build_features(normalize(pts))
     return fit_length(feats, mask, max_len)
+
+
+def stitch(
+    clips: list[np.ndarray], rng: np.random.Generator, gap: tuple[int, int] = (3, 7)
+) -> np.ndarray:
+    """Join (T, 73, 2) clips with linear transitions between the last and first visible poses."""
+    parts = [clips[0]]
+    for nxt in clips[1:]:
+        a, b = parts[-1][-1], nxt[0]
+        n = int(rng.integers(gap[0], gap[1] + 1))
+        w = np.linspace(0, 1, n + 2)[1:-1, None, None]
+        parts.append((1 - w) * a[None] + w * b[None])  # NaN where either end is missing
+        parts.append(nxt)
+    return np.concatenate(parts).astype(np.float32)

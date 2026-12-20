@@ -148,3 +148,13 @@ isolated ISL encoder (same label set). The whole stitched sequence is augmented,
 so scale and rotation do not jump at sign boundaries. Its WER is labelled "stitched" and is an
 upper bound: real sentences have co-articulation and grammar it never sees. Real continuous
 data (long videos with subtitles, D18) replaces it when available.
+
+## D26. Reverse channel shows landmark skeletons, not video
+No one can record reference videos, so each sign is shown from the INCLUDE clip the ISL model
+recognises most confidently (landmarks only, CC BY 4.0, source recorded in index.json), drawn
+as an animated skeleton and joined with 5-frame transitions (`inference/sign_player.py`). The
+library rebuilds itself when the model is newer than it. Text -> signs: a deterministic matcher
+picks the items (longest known phrase, small words dropped, other words fingerspelled); the LLM
+may only reorder them. On "Good morning Ravi, thank you" the unrestricted LLM had added "hello"
+and dropped the name, which is why. Fingerspelling shows letter cards: there is no ISL alphabet
+landmark data yet; per-letter clips in assets/reference/<lang>/letters/ are used when present.

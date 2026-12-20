@@ -86,3 +86,10 @@ uv sync --extra speech            # faster-whisper + microphone
 uv run python -m inference.voice_check   # signs -> sentence -> speech -> transcription, with timings
 ```
 In the live demo the sentence is built and spoken when the signer pauses; press `v` to talk.
+
+## Reverse channel (Phase 5)
+```bash
+uv run python -m inference.reverse --text "Good morning Ravi, how are you?"   # opens a window
+uv run python -m inference.reverse --listen 4                                  # speak instead
+```
+In the live demo, press `v` and speak: the reply plays as signs in the top-right corner.

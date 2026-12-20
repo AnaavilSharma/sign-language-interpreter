@@ -2,7 +2,8 @@
 
 Usage: python -m inference.live_demo [--lang isl] [--model DIR] [--camera 0] [--fp32]
 Languages come from configs/lang/*.yaml (those whose model is exported); --model adds one more.
-Keys: q quit, t switch language, l landmarks, d debug (FPS, latency), c clear, v talk (4 s).
+Keys: q quit, t switch language, l landmarks, d debug (FPS, latency), c clear,
+v talk for 4 s (the reply is shown as signs in the corner).
 Signer pauses -> sentence (local LLM, checked) -> spoken. --hindi shows the Hindi sentence.
 Video stays on this machine; only landmarks reach the model.
 """
@@ -23,6 +24,7 @@ import yaml
 from data import layout as L
 from data.extract import HolisticExtractor
 from inference.languages import Language, load_languages, load_recognizers
+from inference.reverse import Reverse
 from inference.sentence import SentenceBuilder
 from inference.tts import speak
 from inference.vocab_check import from_language_config
@@ -104,6 +106,8 @@ def main() -> None:
     builder = SentenceBuilder(model=a.llm)
     threading.Thread(target=builder.warm_up, daemon=True).start()
     shown = {"sign": "", "hear": ""}  # written by worker threads, drawn by the video loop
+    reply: list[np.ndarray] = []  # sign frames answering the hearing person, shown in a corner
+    rev = {code: Reverse(code) for code in recs}
 
     def finish(words: list[str]) -> None:  # runs off the video thread: LLM + speech
         s = builder.build(words)
@@ -120,7 +124,12 @@ def main() -> None:
             return
         shown["hear"] = "Listening..."
         try:
-            shown["hear"] = "Heard: " + (transcribe(record(seconds)) or "(nothing)")
+            heard = transcribe(record(seconds))
+            shown["hear"] = "Heard: " + (heard or "(nothing)")
+            if heard and lang in rev and rev[lang].library:
+                plan, frames = rev[lang](heard)
+                shown["hear"] += "  ->  " + " ".join(plan)
+                reply[:] = frames
         except Exception as e:  # no microphone permission, no device
             shown["hear"] = f"Microphone error: {type(e).__name__}"
         log.info("%s", shown["hear"])
@@ -201,6 +210,9 @@ def main() -> None:
             text(img, shown["sign"], (10, 430), 0.7, GREEN)
         if shown["hear"]:
             text(img, shown["hear"], (10, 115), 0.6, YELLOW)
+        if reply:  # play the signed answer, one frame per loop, top-right corner
+            small = cv2.resize(reply.pop(0), (200, 200))
+            img[130:330, img.shape[1] - 210 : img.shape[1] - 10] = small
         if debug:
             text(
                 img,

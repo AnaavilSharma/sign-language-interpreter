@@ -6,12 +6,12 @@ import torch
 import yaml
 
 from data.manifest import read_manifest
+from data.preprocess import stitch
 from data.splits import make_split
 from data.synthetic import write_dataset
 from models.ctc import ctc_greedy, edit_distance, wer
 from models.model import HeadConfig, ModelConfig, SignModel
 from models.train import train
-from models.train_ctc import stitch
 from models.train_ctc import train as train_ctc
 
 
