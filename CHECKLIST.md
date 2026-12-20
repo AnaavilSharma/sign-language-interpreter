@@ -28,7 +28,7 @@ Updated at the end of Phase 2, 2026-12-11.
 | 3 | Gloss to English/Hindi sentence | Partial | English done and checked (`inference/sentence.py`, D23); Hindi display-only, unreliable |
 | 4 | Offline speech output | Done (English) | Piper voice, system-voice fallback (`inference/tts.py`, D24); Hindi voice opt-in |
 | 5 | Reverse channel (speech/text to signs) | Done (9 ISL signs) | `inference/reverse.py`, skeleton player, letter cards for fingerspelling (D26); no real alphabet clips |
-| 6 | Fingerspelling heads | Not started | Phase 3 |
+| 6 | Fingerspelling heads | Done (code), not trained | ASL importer + CER trainer, ISL letter route (D27); Kaggle rate limit, no ISL alphabet data |
 | 7 | Language selection | Done (desktop demo) | `t` key in `inference/live_demo.py`; auto-detect stretch not started; web UI Phase 6 |
 | 8 | Conversation view, export | Not started | Phase 6 |
 | 9 | Kiosk mode | Not started | Phase 6 |
@@ -70,7 +70,7 @@ Updated at the end of Phase 2, 2026-12-11.
 | INCLUDE | In progress | `scripts/get_include.sh` downloading; clip split from authors' test list (D19), not signer-independent |
 | Team recordings: 30-50 signs, 6+ people, 20+ takes | Waiting on data | 40-sign list `configs/lang/isl.yaml`, `data/record_cli.py` |
 | Kaggle ASL, WLASL | Waiting on data | `data/import_kaggle_asl.py`, `data/import_wlasl.py` |
-| ASL fingerspelling | Not started | Phase 3 |
+| ASL fingerspelling | Waiting on data | `data/import_kaggle_fingerspell.py --download N` (Kaggle 429 on 20 Dec) |
 | Videos from the internet (user request) | Done | `data/import_url.py`, `tests/test_import_url.py` (D16) |
 | Long-form videos for training (user request) | Done (tool); no video imported yet | `data/import_long_video.py`, `tests/test_long_video.py` (D18) |
 | Synthetic continuous sequences | Partial | synthetic stream used in `tests/test_integration.py`; real-clip stitching Phase 4 |
