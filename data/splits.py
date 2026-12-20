@@ -63,11 +63,30 @@ def _match_test_list(samples: list[Sample], csvs: list[str]) -> set[str]:
 
     want = set()
     for c in csvs:
+        if not Path(c).exists():  # unmatched shell glob, or the dataset ships no list
+            continue
         for row in csv.reader(open(c, newline="")):
             want |= {_key(v) for v in row if "/" in v or "\\" in v}
+    if not want:
+        print("WARNING: no test list found; using a fixed random 15% of each sign's clips")
+        return stratified_test(samples)
     test = {s.path for s in samples if _key(s.path) in want}
     if not test:
         raise ValueError(f"no manifest clip matches the test list {csvs}")
+    return test
+
+
+def stratified_test(samples: list[Sample], frac: float = 0.15, seed: int = 0) -> set[str]:
+    """A fixed share of every gloss's clips, so each sign is tested."""
+    by: dict[str, list[str]] = {}
+    for s in samples:
+        by.setdefault(s.gloss, []).append(s.path)
+    rng = random.Random(seed)
+    test: set[str] = set()
+    for g in sorted(by):
+        paths = sorted(by[g])
+        rng.shuffle(paths)
+        test |= set(paths[: max(1, round(len(paths) * frac))])
     return test
 
 
@@ -95,11 +114,12 @@ def main() -> None:
     else:
         split = clip_split(samples, _match_test_list(samples, a.test_list), a.seed)
         print(
-            "WARNING: no signer IDs; clip split from the authors' test list, NOT signer-independent"
+            "WARNING: no signer IDs; split by clip, NOT signer-independent"
         )
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(split, indent=2) + "\n")
-    sizes = ", ".join(f"{k}={len(split[k])} signers" for k in ("train", "val", "test"))  # type: ignore[arg-type]
+    unit = "clips" if split.get("by") == "clip" else "signers"
+    sizes = ", ".join(f"{k}={len(split[k])} {unit}" for k in ("train", "val", "test"))  # type: ignore[arg-type]
     print(f"wrote {a.out}: {sizes}")
 
 

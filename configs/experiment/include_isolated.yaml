@@ -8,12 +8,12 @@ head: isl_include
 init_from: artifacts/asl_isolated/best.pt
 freeze_encoder_epochs: 2
 max_len: 64
-batch_size: 128
+batch_size: 32
 epochs: 80
 lr: 5.0e-4
 weight_decay: 0.05
 warmup_epochs: 3
 label_smoothing: 0.1
-patience: 10
+patience: 25
 augment: true
 num_workers: 2
