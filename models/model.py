@@ -18,6 +18,7 @@ class EncoderConfig:
     n_heads: int = 4
     ff_mult: int = 2
     dropout: float = 0.1
+    kind: str = "rotary"  # rotary (ours) | abs (B3 plain Transformer) | bigru (B1) | cnn_gru (B2)
 
 
 @dataclass
@@ -99,6 +100,66 @@ class Encoder(nn.Module):
         return self.ln(h)
 
 
+class AbsTransformerEncoder(nn.Module):
+    """Baseline B3: standard pre-norm Transformer with learned absolute positions."""
+
+    def __init__(self, c: EncoderConfig) -> None:
+        super().__init__()
+        self.inp = nn.Sequential(nn.Linear(c.in_dim, c.d_model), nn.LayerNorm(c.d_model))
+        self.pos = nn.Parameter(torch.zeros(1, c.max_len, c.d_model))
+        layer = nn.TransformerEncoderLayer(
+            c.d_model, c.n_heads, c.ff_mult * c.d_model, c.dropout, "gelu", batch_first=True,
+            norm_first=True,
+        )  # fmt: skip
+        self.tf = nn.TransformerEncoder(layer, c.n_layers, enable_nested_tensor=False)
+        self.ln = nn.LayerNorm(c.d_model)
+
+    def forward(self, x: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        h = self.inp(x) + self.pos[:, : x.shape[1]]
+        out: torch.Tensor = self.ln(self.tf(h, src_key_padding_mask=~mask))
+        return out
+
+
+class GRUEncoder(nn.Module):
+    """Baselines B1 (BiGRU) and B2 (two 1D convolutions, then BiGRU)."""
+
+    def __init__(self, c: EncoderConfig, conv: bool = False) -> None:
+        super().__init__()
+        self.inp = nn.Sequential(nn.Linear(c.in_dim, c.d_model), nn.LayerNorm(c.d_model))
+        self.conv = (
+            nn.Sequential(
+                nn.Conv1d(c.d_model, c.d_model, 5, padding=2), nn.GELU(),
+                nn.Conv1d(c.d_model, c.d_model, 5, padding=2), nn.GELU(),
+            )  # fmt: skip
+            if conv
+            else None
+        )
+        self.gru = nn.GRU(
+            c.d_model, c.d_model // 2, max(1, c.n_layers // 2), batch_first=True,
+            bidirectional=True, dropout=c.dropout if c.n_layers > 2 else 0.0,
+        )  # fmt: skip
+        self.ln = nn.LayerNorm(c.d_model)
+
+    def forward(self, x: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        h = self.inp(x) * mask[..., None]
+        if self.conv is not None:
+            h = self.conv(h.transpose(1, 2)).transpose(1, 2) * mask[..., None]
+        lengths = mask.sum(1).clamp(min=1).cpu()
+        packed = nn.utils.rnn.pack_padded_sequence(h, lengths, True, enforce_sorted=False)
+        out, _ = self.gru(packed)
+        h, _ = nn.utils.rnn.pad_packed_sequence(out, True, total_length=x.shape[1])
+        res: torch.Tensor = self.ln(h)
+        return res
+
+
+ENCODER_TYPES = {
+    "rotary": Encoder,
+    "abs": AbsTransformerEncoder,
+    "bigru": GRUEncoder,
+    "cnn_gru": lambda c: GRUEncoder(c, conv=True),
+}
+
+
 class ClassificationHead(nn.Module):
     def __init__(self, d: int, n: int, dropout: float) -> None:
         super().__init__()
@@ -129,7 +190,9 @@ class SignModel(nn.Module):
     def __init__(self, cfg: ModelConfig) -> None:
         super().__init__()
         self.cfg = cfg
-        self.encoder = Encoder(cfg.encoder)
+        if cfg.encoder.kind not in ENCODER_TYPES:
+            raise ValueError(f"unknown encoder {cfg.encoder.kind!r}; known: {list(ENCODER_TYPES)}")
+        self.encoder = ENCODER_TYPES[cfg.encoder.kind](cfg.encoder)
         self.heads = nn.ModuleDict()
         for h in cfg.heads:
             self.add_head(h)

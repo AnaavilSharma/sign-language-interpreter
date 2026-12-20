@@ -1,0 +1,17 @@
+# Phase 7 suite on INCLUDE (ISL). Every variant: same split, seed and budget as the base config.
+name: include
+base: configs/experiment/include_scratch.yaml
+variants:
+  - {name: ours, group: ours, robustness: true,
+     about: "Rotary Transformer, 4 layers, d192, augmentation, canonical hands"}
+  - {name: b1_bigru, group: baseline, about: "B1: BiGRU", set: {encoder: {kind: bigru}}}
+  - {name: b2_cnn_gru, group: baseline, about: "B2: 1D-CNN + BiGRU", set: {encoder: {kind: cnn_gru}}}
+  - {name: b3_plain_transformer, group: baseline,
+     about: "B3: Transformer with learned absolute positions", set: {encoder: {kind: abs}}}
+  - {name: no_augment, group: ablation, about: "no augmentation", set: {augment: false}}
+  - {name: no_face, group: ablation, about: "face points removed", set: {drop_parts: [face]}}
+  - {name: no_pose, group: ablation, about: "body points removed", set: {drop_parts: [pose]}}
+  - {name: no_canonical, group: ablation, about: "left-handed signers not mirrored",
+     set: {canonicalize: false}}
+  - {name: small, group: ablation, about: "2 layers, d96",
+     set: {encoder: {n_layers: 2, d_model: 96}}}

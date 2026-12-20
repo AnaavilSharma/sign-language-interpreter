@@ -183,3 +183,15 @@ only; accounts are created on the server with `python -m server.users add`, neve
 web. The recorder requires login and ticked consent, stores the consent statement, and saves
 landmarks only. Admins can delete a signer's recordings on request (files, manifest rows, and
 consent marked withdrawn). SQLite only; Postgres not needed at this scale.
+
+## D29. Evaluation suite: same budget for every variant, intervals on every number
+`models/evaluate_suite.py` trains every baseline (B1 BiGRU, B2 1D-CNN + BiGRU, B3 Transformer with
+learned absolute positions) and ablation (no augmentation, no face, no pose, no canonical hands,
+smaller model) with the base config's split, seed, epochs and early stopping, so only the
+variant changes. Baselines are encoder types in the model config (`encoder.kind`), so they use
+the same heads, features and trainer. Each test accuracy carries a Wilson 95% interval.
+On the first INCLUDE run (9 signs, 27 test clips, split by clip) most intervals overlap, so
+the report draws no ranking from them. Robustness tests perturb landmarks, not video: noise,
+half frame rate, hands lost in 20% of frames, a signer further away, a left-handed signer
+(mirrored, then canonicalised as in the app). Real lighting and camera tests need recorded data.
+One seed per variant for now; several seeds are a config change once training data is larger.

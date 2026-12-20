@@ -112,3 +112,13 @@ uv run python -m server.users add alice --role admin
 
 The browser extracts landmarks itself and sends only those to the local server (D28); camera
 video is never uploaded. For frontend work, run `npm run dev` in `web/` (proxies to port 8000).
+
+## Evaluation (Phase 7)
+
+```bash
+uv run python -m models.evaluate_suite --config configs/eval/include_suite.yaml
+```
+
+Trains the main model, three baselines and five ablations on the same split, adds robustness
+tests, and writes [docs/EVALUATION.md](docs/EVALUATION.md) plus `reports/<suite>/results.json`.
+Current numbers are on 9 ISL signs with a by-clip split; read the confidence intervals.

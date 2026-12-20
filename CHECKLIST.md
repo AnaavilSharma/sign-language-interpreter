@@ -41,7 +41,7 @@ Updated at the end of Phase 2, 2026-12-11.
 |---|---|---|
 | Accuracy targets (90% demo ISL, 85% INCLUDE, 80% ASL) | Waiting on data | export reports signer-independent top-1 in `card.json` |
 | Robustness: left-handed signers | Done | `data/preprocess.py` canonicalise, `tests/test_preprocess.py` |
-| Robustness: lighting, distance, occlusion guidance | Partial | on-screen guidance in `inference/live_demo.py`; robustness tests Phase 7 |
+| Robustness: lighting, distance, occlusion guidance | Partial | on-screen guidance; landmark-level robustness tests (noise, distance, lost hands, frame rate) in `docs/EVALUATION.md`; no real lighting test set |
 | WCAG 2.1 AA, keyboard, screen reader | Partial | labels, live regions, focus ring, keyboard-only use; no formal audit yet (Phase 8) |
 | No crash on camera disconnect | Done (not hardware-tested) | reconnect loop in `inference/live_demo.py` |
 | No crash on model load failure | Done (not hardware-tested) | landmarks-only mode with banner |
@@ -55,7 +55,7 @@ Updated at the end of Phase 2, 2026-12-11.
 | 2 | Landmarks: hands, upper pose, face subset | Done | `data/extract.py`, `data/layout.py` (DECISIONS D2-D4) |
 | 3 | Centre/scale, mirror, mask, velocity, acceleration, distances | Done | `data/preprocess.py`, tests |
 | 4 | Transformer encoder (4 layers, 192, rotary) | Done | `models/model.py` |
-| 4 | CNN+GRU baseline benchmark | Not started | Phase 7 |
+| 4 | CNN+GRU baseline benchmark | Done | B1 BiGRU, B2 CNN+GRU, B3 plain Transformer in `docs/EVALUATION.md` |
 | 5 | Per-language isolated / CTC / fingerspelling heads by config | Done (code) | classification + CTC heads; fingerspelling trainers (D27) not trained: no data |
 | 6 | Motion-energy boundaries, thresholds, hysteresis, repeat suppression | Done | `inference/segmentation.py`, tests |
 | 7 | LLM gloss to sentence | Done | Ollama qwen2.5:1.5b, schema + faithfulness check (D23) |
@@ -92,10 +92,10 @@ Updated at the end of Phase 2, 2026-12-11.
 ## 8. Evaluation
 | Requirement | Status | Where / note |
 |---|---|---|
-| Signer-independent test only | Done | `data/splits.py` refuses otherwise |
+| Signer-independent test only | Partial | `data/splits.py` enforces it where signer IDs exist; INCLUDE has none, so its split is by clip and labelled so everywhere (D19) |
 | Top-1, top-5 | Done | `models/train.py`, `models/export.py` |
-| Macro F1, per-class P/R, confusion, WER, CER, latency/FPS report | Not started | Phase 7 |
-| Ablations, robustness, error analysis, generated report | Not started | Phase 7 |
+| Macro F1, per-class P/R, confusion, WER, CER, latency/FPS report | Partial | macro-F1, CIs, confusions, 1-thread latency in `models/evaluate_suite.py`; WER in `train_ctc`, CER in `train_fingerspell`; no per-class P/R table or live FPS report |
+| Ablations, robustness, error analysis, generated report | Done (9 ISL signs) | `python -m models.evaluate_suite --config configs/eval/include_suite.yaml` -> `docs/EVALUATION.md`; rerun when more INCLUDE categories land |
 
 ## 9-11. Backend, frontend, security
 | Requirement | Status | Where / note |

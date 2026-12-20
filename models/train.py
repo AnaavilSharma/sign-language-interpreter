@@ -14,6 +14,7 @@ import random
 import subprocess
 import time
 from collections import Counter
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +24,7 @@ import yaml
 from torch import nn
 from torch.utils.data import DataLoader, Dataset, WeightedRandomSampler
 
+from data import layout as L
 from data.augment import Augmenter
 from data.manifest import Sample, load_landmarks, read_manifest
 from data.preprocess import (
@@ -36,6 +38,8 @@ from data.preprocess import (
 from data.splits import apply_split
 from models.model import ModelConfig, SignModel
 
+PARTS = {"face": L.SL_FACE, "pose": L.SL_POSE}
+
 
 class LandmarkDataset(Dataset[tuple[torch.Tensor, torch.Tensor, int]]):
     """Keeps canonical selected points in memory (~35 KB a clip); builds features per item."""
@@ -47,16 +51,21 @@ class LandmarkDataset(Dataset[tuple[torch.Tensor, torch.Tensor, int]]):
         labels: list[str],
         max_len: int,
         augment: Augmenter | None = None,
+        drop_parts: list[str] | None = None,
+        canonical: bool = True,
     ) -> None:
         idx = {g: i for i, g in enumerate(labels)}
         self.items = [s for s in samples if s.gloss in idx]
         self.y = [idx[s.gloss] for s in self.items]
-        # float16 halves memory for large sets (Kaggle ASL: ~94k clips).
-        self.pts = [
-            canonicalize(select_points(load_landmarks(root, s.path))).astype(np.float16)
-            for s in self.items
-        ]
+        self.pts = []
+        for s in self.items:
+            p = select_points(load_landmarks(root, s.path))
+            p = canonicalize(p) if canonical else p
+            for part in drop_parts or []:  # ablations: hide face or pose points entirely
+                p[:, PARTS[part]] = np.nan
+            self.pts.append(p.astype(np.float16))  # float16 halves memory for ~94k ASL clips
         self.max_len, self.augment = max_len, augment
+        self.perturb: Callable[[np.ndarray], np.ndarray] | None = None  # robustness tests
 
     def __len__(self) -> int:
         return len(self.items)
@@ -65,6 +74,8 @@ class LandmarkDataset(Dataset[tuple[torch.Tensor, torch.Tensor, int]]):
         pts = self.pts[i].astype(np.float32)
         if self.augment is not None:
             pts = self.augment(pts)
+        if self.perturb is not None:
+            pts = self.perturb(pts)
         x, m = fit_length(*build_features(normalize(pts)), self.max_len)
         return torch.from_numpy(x), torch.from_numpy(m), self.y[i]
 
@@ -122,7 +133,10 @@ def train(cfg: dict[str, Any], runs_dir: str | Path = "runs") -> Path:
     max_len = int(cfg["max_len"])
     aug = Augmenter(seed=seed) if cfg.get("augment", True) else None
     ds = {
-        p: LandmarkDataset(parts[p], root, labels, max_len, aug if p == "train" else None)
+        p: LandmarkDataset(
+            parts[p], root, labels, max_len, aug if p == "train" else None,
+            cfg.get("drop_parts"), bool(cfg.get("canonicalize", True)),
+        )  # fmt: skip
         for p in parts
     }
 
@@ -142,7 +156,7 @@ def train(cfg: dict[str, Any], runs_dir: str | Path = "runs") -> Path:
     test_dl = DataLoader(ds["test"], bs)
 
     mcfg = yaml.safe_load(Path(cfg["model"]).read_text())
-    mcfg["encoder"].update(in_dim=N_FEATURES, max_len=max_len)
+    mcfg["encoder"].update(in_dim=N_FEATURES, max_len=max_len, **cfg.get("encoder", {}))
     head = cfg["head"]
     mcfg["heads"] = [{"name": head, "type": "classification", "num_classes": len(labels)}]
     init = None
