@@ -20,7 +20,8 @@ fi
 
 echo "### 1. ISL data (INCLUDE)"
 scripts/get_include.sh ${INCLUDE_CATS:-}
-[ -f data/splits/include.json ] || $PY -m data.splits --manifest cache/landmarks/include/manifest.csv \
+# Rebuilt every run: it follows the authors' test list, so adding categories keeps it consistent.
+$PY -m data.splits --manifest cache/landmarks/include/manifest.csv \
   --out data/splits/include.json --test-list cache/landmarks/include/*test*.csv
 
 if [ "${SKIP_ASL:-0}" != 1 ]; then
