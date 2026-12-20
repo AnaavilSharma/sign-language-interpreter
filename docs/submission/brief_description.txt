@@ -1,0 +1,11 @@
+SignBridge: a real-time, two-way, multilingual sign language interpretation platform that runs on a laptop CPU
+
+Brief description
+
+Deaf signers and hearing staff at places like hospital receptions and campus help desks often cannot communicate without an interpreter, and India has very few certified Indian Sign Language (ISL) interpreters. SignBridge lets them hold a short conversation using only an ordinary laptop and webcam.
+
+A deaf person signs in front of the camera. MediaPipe extracts hand, upper-body and face landmarks from each frame, and a compact Transformer (1.28 million parameters, quantised to 8-bit integers) recognises the signs in real time on the CPU. The recognised signs are turned into a grammatical English or Hindi sentence by a local language model that is not allowed to invent signs, and the sentence is spoken aloud. In the other direction, the hearing person's speech or typing is converted into a sequence of sign clips, with fingerspelling for names and unknown words.
+
+The system supports Indian Sign Language first and American Sign Language second. A new language needs only a new dataset configuration and a model head. To make up for the small amount of ISL data, the encoder is first trained on a large ASL landmark dataset (Google's Kaggle asl-signs) and then fine-tuned on ISL; we measure whether this transfer actually helps. All accuracy is reported on signers the model never saw during training.
+
+Privacy is built in: video never leaves the device and only landmark coordinates are processed or stored, with recorded consent for every recording. Planned deliverables include a web app with a conversation view, a kiosk mode for help desks, an in-app data recorder and a feedback loop, together with an evaluation report covering accuracy, word and character error rates, latency, ablations and robustness tests.
