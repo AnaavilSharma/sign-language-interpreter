@@ -140,3 +140,11 @@ faster-whisper `base` (MIT, about 0.34 s for a sentence on CPU int8); it is an o
 (`uv sync --extra speech`), pinned to PyAV < 16 because faster-whisper 1.2.1 uses an argument
 PyAV 19 removed. `python -m inference.voice_check` runs signs -> check -> sentence -> speech ->
 transcription as a loop-back test.
+
+## D25. Continuous signing from stitched clips first
+No continuous ISL corpus with gloss labels is available to us, so `models/train_ctc.py` trains
+a CTC head on 2-5 isolated clips joined by short interpolated transitions, starting from the
+isolated ISL encoder (same label set). The whole stitched sequence is augmented, not each clip,
+so scale and rotation do not jump at sign boundaries. Its WER is labelled "stitched" and is an
+upper bound: real sentences have co-articulation and grammar it never sees. Real continuous
+data (long videos with subtitles, D18) replaces it when available.

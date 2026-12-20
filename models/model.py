@@ -110,7 +110,19 @@ class ClassificationHead(nn.Module):
         return self.net(pooled)
 
 
-HEAD_TYPES = {"classification": ClassificationHead}
+class CTCHead(nn.Module):
+    """Per-frame log-probabilities over blank (index 0) + n glosses, for continuous signing."""
+
+    def __init__(self, d: int, n: int, dropout: float) -> None:
+        super().__init__()
+        self.net = nn.Sequential(nn.Dropout(dropout), nn.Linear(d, n + 1))
+
+    def forward(self, h: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        out: torch.Tensor = self.net(h).log_softmax(-1)
+        return out
+
+
+HEAD_TYPES = {"classification": ClassificationHead, "ctc": CTCHead}
 
 
 class SignModel(nn.Module):

@@ -77,3 +77,12 @@ Docs: [architecture](docs/ARCHITECTURE.md), [datasets](docs/DATASETS.md), [model
 The code is under the [MIT licence](LICENSE). Datasets and models are not part of this
 repository and keep their own licences (INCLUDE: CC BY 4.0; Kaggle asl-signs: competition rules;
 WLASL: C-UDA; see docs/DATASETS.md).
+
+## Voice (Phase 4)
+```bash
+ollama pull qwen2.5:1.5b          # sentence building (Apache 2.0), Ollama must be running
+scripts/get_voices.sh             # Piper English voice (public-domain data); HINDI=1 adds Hindi (non-commercial)
+uv sync --extra speech            # faster-whisper + microphone
+uv run python -m inference.voice_check   # signs -> sentence -> speech -> transcription, with timings
+```
+In the live demo the sentence is built and spoken when the signer pauses; press `v` to talk.

@@ -24,7 +24,7 @@ Updated at the end of Phase 2, 2026-12-11.
 |---|---|---|---|
 | 1 | Isolated ISL recognition, live, top 3 + confidence | Waiting on data | `inference/live_demo.py`; needs a model trained on real ISL |
 | 1 | Isolated ASL | Waiting on data | `configs/experiment/asl_isolated.yaml`, `data/import_kaggle_asl.py` |
-| 2 | Continuous signing, CTC, auto boundaries | Partial | motion boundaries done (`inference/segmentation.py`); CTC Phase 4 |
+| 2 | Continuous signing, CTC, auto boundaries | Partial | CTC head + stitched-sequence training + WER (`models/train_ctc.py`, D25); not yet in the live demo; no real continuous data |
 | 3 | Gloss to English/Hindi sentence | Partial | English done and checked (`inference/sentence.py`, D23); Hindi display-only, unreliable |
 | 4 | Offline speech output | Done (English) | Piper voice, system-voice fallback (`inference/tts.py`, D24); Hindi voice opt-in |
 | 5 | Reverse channel (speech/text to signs) | Not started | Phase 5 |

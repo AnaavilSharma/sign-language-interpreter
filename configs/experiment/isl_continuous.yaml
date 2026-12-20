@@ -1,0 +1,17 @@
+# Continuous ISL (CTC) on stitched INCLUDE clips; starts from the exported isolated ISL model.
+# WER here is on stitched sequences, not natural sentences (models/train_ctc.py docstring).
+name: isl_continuous
+seed: 42
+manifest: cache/landmarks/include/manifest.csv
+split: data/splits/include.json
+init_from: artifacts/isl_isolated/best.pt
+head: isl_continuous
+max_len: 192
+clip_len: 32
+min_signs: 2
+max_signs: 5
+train_sequences: 4000
+batch_size: 32
+epochs: 40
+lr: 5.0e-4
+patience: 8

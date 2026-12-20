@@ -43,4 +43,6 @@ if [ -f artifacts/asl_isolated/best.pt ]; then
   $PY -c "import sys; sys.exit(0 if float(sys.argv[2]) > float(sys.argv[1]) else 1)" "$A" "$B" && BEST=$RUN_B
 fi
 $PY -m models.export --run "$BEST" --out artifacts/isl_isolated
+echo "### 4. Continuous ISL (CTC on stitched clips)"
+$PY -m models.train_ctc --config configs/experiment/isl_continuous.yaml
 echo "### done. ISL model: $BEST -> artifacts/isl_isolated. Live demo: scripts/demo.sh"
