@@ -2,7 +2,8 @@
 
 Usage: python -m inference.live_demo [--lang isl] [--model DIR] [--camera 0] [--fp32]
 Languages come from configs/lang/*.yaml (those whose model is exported); --model adds one more.
-Keys: q quit, t switch language, l landmark overlay, d debug overlay (FPS, latency), c clear.
+Keys: q quit, t switch language, l landmarks, d debug (FPS, latency), c clear, v talk (4 s).
+Signer pauses -> sentence (local LLM, checked) -> spoken. --hindi shows the Hindi sentence.
 Video stays on this machine; only landmarks reach the model.
 """
 
@@ -10,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import threading
 import time
 from collections import deque
 from pathlib import Path
@@ -21,7 +23,9 @@ import yaml
 from data import layout as L
 from data.extract import HolisticExtractor
 from inference.languages import Language, load_languages, load_recognizers
-from inference.vocab_check import from_language_config, speak
+from inference.sentence import SentenceBuilder
+from inference.tts import speak
+from inference.vocab_check import from_language_config
 
 log = logging.getLogger("live_demo")
 FONT = cv2.FONT_HERSHEY_SIMPLEX
@@ -79,6 +83,8 @@ def main() -> None:
     ap.add_argument(
         "--pause", type=float, default=1.5, help="seconds without a sign = sentence end"
     )
+    ap.add_argument("--llm", default="qwen2.5:1.5b", help="Ollama model for sentences")
+    ap.add_argument("--hindi", action="store_true", help="show the (experimental) Hindi sentence")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -95,6 +101,30 @@ def main() -> None:
         banner = "Not loaded: " + ", ".join(errors)
     checkers = {code: from_language_config(_lang_cfg(code), recs[code].clf.labels) for code in recs}
     sentence: list[str] = []
+    builder = SentenceBuilder(model=a.llm)
+    threading.Thread(target=builder.warm_up, daemon=True).start()
+    shown = {"sign": "", "hear": ""}  # written by worker threads, drawn by the video loop
+
+    def finish(words: list[str]) -> None:  # runs off the video thread: LLM + speech
+        s = builder.build(words)
+        shown["sign"] = s.english + (f"  |  {s.hindi}" if a.hindi and s.hindi else "")
+        log.info("glosses=%s sentence=%r source=%s hindi=%r", words, s.english, s.source, s.hindi)
+        if not a.no_speech:
+            speak(s.english)
+
+    def listen(seconds: float = 4.0) -> None:  # hearing person's turn (push to talk: v)
+        try:
+            from inference.stt import record, transcribe
+        except ImportError:
+            shown["hear"] = "Speech input needs: uv sync --extra speech"
+            return
+        shown["hear"] = "Listening..."
+        try:
+            shown["hear"] = "Heard: " + (transcribe(record(seconds)) or "(nothing)")
+        except Exception as e:  # no microphone permission, no device
+            shown["hear"] = f"Microphone error: {type(e).__name__}"
+        log.info("%s", shown["hear"])
+
     last_sign = time.time()
     extractor = HolisticExtractor()
 
@@ -145,10 +175,7 @@ def main() -> None:
                 history.append(checked.word + ("*" if checked.changed else ""))
                 sentence.append(checked.word)
             if sentence and time.time() - last_sign > a.pause:  # signer paused: say it
-                said = " ".join(sentence)
-                log.info("speak=%r", said)
-                if not a.no_speech:
-                    speak(said)
+                threading.Thread(target=finish, args=(list(sentence),), daemon=True).start()
                 sentence.clear()
                 checkers[lang].reset()
 
@@ -170,6 +197,10 @@ def main() -> None:
             cv2.rectangle(img, (10, y - 20), (10 + int(200 * p), y + 6), GREEN, -1)
             text(img, f"{lab}  {p:.0%}", (16, y), 0.65)
         text(img, " ".join(history), (10, 460), 0.8)
+        if shown["sign"]:
+            text(img, shown["sign"], (10, 430), 0.7, GREEN)
+        if shown["hear"]:
+            text(img, shown["hear"], (10, 115), 0.6, YELLOW)
         if debug:
             text(
                 img,
@@ -188,6 +219,9 @@ def main() -> None:
             debug = not debug
         if key == ord("c"):
             history.clear()
+            shown["sign"] = shown["hear"] = ""
+        if key == ord("v") and shown["hear"] != "Listening...":
+            threading.Thread(target=listen, daemon=True).start()
         if key == ord("t") and len(codes) > 1:
             lang = codes[(codes.index(lang) + 1) % len(codes)]
             recs[lang].segmenter.reset()

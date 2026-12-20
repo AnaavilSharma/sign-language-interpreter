@@ -25,8 +25,8 @@ Updated at the end of Phase 2, 2026-12-11.
 | 1 | Isolated ISL recognition, live, top 3 + confidence | Waiting on data | `inference/live_demo.py`; needs a model trained on real ISL |
 | 1 | Isolated ASL | Waiting on data | `configs/experiment/asl_isolated.yaml`, `data/import_kaggle_asl.py` |
 | 2 | Continuous signing, CTC, auto boundaries | Partial | motion boundaries done (`inference/segmentation.py`); CTC Phase 4 |
-| 3 | Gloss to English/Hindi sentence | Not started | Phase 4 |
-| 4 | Offline speech output | Partial | vocabulary-checked signs spoken via system voice (`inference/vocab_check.py`, D22); Piper Phase 4 |
+| 3 | Gloss to English/Hindi sentence | Partial | English done and checked (`inference/sentence.py`, D23); Hindi display-only, unreliable |
+| 4 | Offline speech output | Done (English) | Piper voice, system-voice fallback (`inference/tts.py`, D24); Hindi voice opt-in |
 | 5 | Reverse channel (speech/text to signs) | Not started | Phase 5 |
 | 6 | Fingerspelling heads | Not started | Phase 3 |
 | 7 | Language selection | Done (desktop demo) | `t` key in `inference/live_demo.py`; auto-detect stretch not started; web UI Phase 6 |
@@ -45,7 +45,7 @@ Updated at the end of Phase 2, 2026-12-11.
 | WCAG 2.1 AA, keyboard, screen reader | Not started | Phase 6/8 (web app) |
 | No crash on camera disconnect | Done (not hardware-tested) | reconnect loop in `inference/live_demo.py` |
 | No crash on model load failure | Done (not hardware-tested) | landmarks-only mode with banner |
-| No crash on LLM timeout | Not started | Phase 4 |
+| No crash on LLM timeout | Done | fallback to glosses on timeout/error (`tests/test_sentence.py`) |
 | Structured logs, per-stage latency, FPS overlay | Partial | demo logs + overlay; health endpoint Phase 6 |
 
 ## 5. Architecture
@@ -58,8 +58,8 @@ Updated at the end of Phase 2, 2026-12-11.
 | 4 | CNN+GRU baseline benchmark | Not started | Phase 7 |
 | 5 | Per-language isolated / CTC / fingerspelling heads by config | Partial | isolated head registry done; CTC Phase 4, fingerspelling Phase 3 |
 | 6 | Motion-energy boundaries, thresholds, hysteresis, repeat suppression | Done | `inference/segmentation.py`, tests |
-| 7 | LLM gloss to sentence | Not started | Phase 4 |
-| 8 | faster-whisper, Piper | Not started | Phase 4 |
+| 7 | LLM gloss to sentence | Done | Ollama qwen2.5:1.5b, schema + faithfulness check (D23) |
+| 8 | faster-whisper, Piper | Done | `inference/stt.py`, `inference/tts.py`; `python -m inference.voice_check` |
 | 9 | Text to gloss to clips | Not started | Phase 5 |
 | 10 | ONNX export, int8, onnxruntime (backend) | Done | `models/export.py` |
 | 10 | onnxruntime-web in browser | Not started | Phase 6 |

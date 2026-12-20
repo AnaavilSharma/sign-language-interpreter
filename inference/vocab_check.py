@@ -3,15 +3,12 @@
 Each accepted sign arrives with the model's top candidates. We rescore them with a bigram prior
 built from the language's example phrases (configs/lang/*.yaml `phrases:`), drop signs that are
 too uncertain, map labels to their spoken form (`spoken:`), and only then hand a sentence to
-text-to-speech. Pure Python on a handful of numbers: microseconds per sign.
+text-to-speech (inference/tts.py). Pure Python on a handful of numbers: microseconds per sign.
 """
 
 from __future__ import annotations
 
 import math
-import platform
-import shutil
-import subprocess
 from collections import Counter
 from dataclasses import dataclass, field
 
@@ -74,12 +71,3 @@ def from_language_config(cfg: dict, labels: list[str]) -> VocabChecker:
         phrases=list(cfg.get("phrases", [])),
         spoken={str(k): str(v) for k, v in (cfg.get("spoken") or {}).items()},
     )
-
-
-def speak(text: str) -> subprocess.Popen[bytes] | None:
-    """Offline system voice, in the background so the video loop never waits.
-    shortcut: macOS `say` / espeak-ng; Piper voices (English + Hindi) replace this in Phase 4."""
-    cmd = "say" if platform.system() == "Darwin" else "espeak-ng"
-    if not text or shutil.which(cmd) is None:
-        return None
-    return subprocess.Popen([cmd, text], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

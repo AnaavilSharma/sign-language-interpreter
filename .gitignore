@@ -12,3 +12,4 @@ assets/mediapipe/*.task
 assets/reference/
 .env
 .DS_Store
+assets/voices/

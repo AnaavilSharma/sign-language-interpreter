@@ -120,3 +120,23 @@ and ASL-pretrained by validation accuracy only; the test set is used once, for t
 ## D22. Offline speech: system voice now, Piper later
 `speak()` uses macOS `say` or `espeak-ng` in a background process, so speech never blocks the
 video loop. shortcut: no Hindi voice; Piper (English + Hindi) replaces it in Phase 4.
+
+## D23. Sentences: small local LLM, checked, never trusted
+`inference/sentence.py` sends the checked glosses to Ollama `qwen2.5:1.5b` (Apache 2.0) with four
+worked examples and a JSON schema. The reply is rejected (plain glosses are used instead) when it
+contains a content word not traceable to a sign, covers under 80% of the signs, is not valid JSON,
+or takes over 2 s. Measured: 0.3-0.9 s per sentence on the M3; on our test sequences it rewrote
+"you name what" to "What is your name?" and the check caught the model inventing "The doctor"
+for "tomorrow come again". The 0.5B model was faster but wrote poor English; the 14B model wrote
+better English but took 3.6 s. Hindi output from the 1.5B model is often wrong even when it is
+valid Devanagari, so Hindi is display-only and opt-in (`--hindi`) until a better model is tested.
+
+## D24. Speech: Piper as a separate program, faster-whisper for listening
+Piper 1.9 is GPL-3.0, so it is run as its own process through `uvx` and never imported into this
+MIT code (`inference/tts.py`); about 0.45 s per sentence. English voice: en_US-ljspeech-medium
+(LJSpeech, public domain). The Hindi Piper voices are CC BY-NC-SA or IIT Madras licensed
+(non-commercial only), so `scripts/get_voices.sh` fetches one only with HINDI=1. Listening uses
+faster-whisper `base` (MIT, about 0.34 s for a sentence on CPU int8); it is an optional extra
+(`uv sync --extra speech`), pinned to PyAV < 16 because faster-whisper 1.2.1 uses an argument
+PyAV 19 removed. `python -m inference.voice_check` runs signs -> check -> sentence -> speech ->
+transcription as a loop-back test.
