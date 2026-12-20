@@ -2,6 +2,7 @@
 name = "signbridge"
 version = "0.1.0"
 description = "Multilingual, extensible, CPU-only sign language interpretation platform (ISL first, ASL second)."
+license = "MIT"
 requires-python = ">=3.11,<3.13"
 dependencies = [
     "numpy>=1.26,<3",

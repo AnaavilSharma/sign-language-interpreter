@@ -72,3 +72,8 @@ signer agrees on the consent prompt.
 - MediaPipe needs reasonable light and both shoulders in view; the demo tells you when not.
 
 Docs: [architecture](docs/ARCHITECTURE.md), [datasets](docs/DATASETS.md), [models](docs/MODELS.md), [decisions](docs/DECISIONS.md).
+
+## Licence
+The code is under the [MIT licence](LICENSE). Datasets and models are not part of this
+repository and keep their own licences (INCLUDE: CC BY 4.0; Kaggle asl-signs: competition rules;
+WLASL: C-UDA; see docs/DATASETS.md).
