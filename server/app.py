@@ -192,9 +192,9 @@ def create_app(
             if it.startswith("#"):
                 items.append({"spell": it[1:]})
             elif it in r.library:
-                f = np.round(normalize(r.library[it]), 3)
-                frames = [[None if np.isnan(v) else round(float(v), 3) for v in fr.ravel()] for fr in f]
-                items.append({"sign": it, "frames": frames})  # 146 numbers a frame, None = hidden
+                f = normalize(r.library[it]).reshape(len(r.library[it]), -1)
+                frames = [[None if np.isnan(v) else round(float(v), 3) for v in fr] for fr in f]
+                items.append({"sign": it, "frames": frames})  # 146 numbers a frame; None = hidden
         return {"plan": plan, "items": items}
 
     @app.post("/api/feedback")
