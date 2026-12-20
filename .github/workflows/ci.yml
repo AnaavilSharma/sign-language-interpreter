@@ -11,6 +11,10 @@ jobs:
       - run: uv run black --check .
       - run: uv run mypy
       - run: uv run pytest -q
+      - name: dependency audit (pinned versions from uv.lock)
+        run: |
+          uv export --frozen --no-hashes --no-emit-project -o req.txt
+          uvx pip-audit -r req.txt --disable-pip --no-deps
   web:
     runs-on: ubuntu-latest
     defaults:
@@ -26,3 +30,9 @@ jobs:
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
       - run: npm run build
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t signbridge .
+      - run: docker run --rm --entrypoint python signbridge -c "import os; os.environ['SIGNBRIDGE_NO_APP']='1'; import server.app; print('server imports ok')"

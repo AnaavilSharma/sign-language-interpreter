@@ -4,9 +4,22 @@ A multilingual, extensible sign language interpretation platform that runs on a 
 Indian Sign Language (ISL) first, American Sign Language (ASL) second. It is not universal:
 it recognises the signs it was trained on, for the languages it has heads for.
 
-**Status: Phase 2 of 8.** The landmark pipeline, isolated-sign classifier, ONNX int8 export,
-ASL import and pre-training, and a live desktop demo with a language switch work end to end, but **no model has been trained on real sign
-data yet**. See [CHECKLIST.md](CHECKLIST.md) for every requirement and its status.
+**Status: all 8 phases built; models limited by data.** Working end to end: landmarks,
+isolated ISL recognition (9 INCLUDE signs, 96.3% test top-1, split by clip, not
+signer-independent), vocabulary check, LLM sentences, speech in and out, reverse channel,
+web app with kiosk, recorder and admin, evaluation suite, Docker Compose. Waiting on data: ASL
+(Kaggle rate limit), more INCLUDE categories (downloading), fingerspelling, natural continuous
+signing. See [CHECKLIST.md](CHECKLIST.md) for every requirement and its status, and
+[docs/DEMO.md](docs/DEMO.md) for the 3-minute demo.
+
+## Quick start (Docker)
+```bash
+cp .env.example .env
+```
+```bash
+docker compose up -d --build
+```
+Then open http://localhost:8000. Models come from `./artifacts` (train or copy them first).
 
 ## Setup
 Needs macOS or Linux, Python 3.12 via [uv](https://docs.astral.sh/uv/), and a webcam.

@@ -27,7 +27,7 @@ export function Login({ role, onToken }: { role: string; onToken: (t: string) =>
       </label>
       <button className="rounded bg-amber-500 px-4 py-2 font-semibold text-black">Log in</button>
       {err && <p role="alert" className="text-red-400">{err}</p>}
-      <p className="text-xs text-neutral-500">Accounts are created on the server: python -m server.users add NAME --role {role}</p>
+      <p className="text-xs text-neutral-400">Accounts are created on the server: python -m server.users add NAME --role {role}</p>
     </form>
   );
 }

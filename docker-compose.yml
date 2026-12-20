@@ -1,0 +1,22 @@
+# docker compose up -d, then open http://localhost:8000
+# First time only, for sentence building: docker compose exec ollama ollama pull qwen2.5:1.5b
+services:
+  app:
+    build: .
+    ports: ["127.0.0.1:8000:8000"]   # this machine only; nothing is exposed to the network
+    env_file: .env
+    environment:
+      OLLAMA_URL: http://ollama:11434
+    volumes:
+      - ./artifacts:/app/artifacts:ro        # exported models (models.export)
+      - ./assets/reference:/app/assets/reference:ro   # reverse-channel sign library
+      - signbridge-data:/app/cache           # SQLite and consented recordings
+    depends_on: [ollama]
+    restart: unless-stopped
+  ollama:
+    image: ollama/ollama:0.13.5
+    volumes: [ollama:/root/.ollama]
+    restart: unless-stopped
+volumes:
+  signbridge-data:
+  ollama:

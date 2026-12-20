@@ -22,7 +22,7 @@ Updated at the end of Phase 2, 2026-12-11.
 ## 3. Functional requirements
 | # | Requirement | Status | Where / note |
 |---|---|---|---|
-| 1 | Isolated ISL recognition, live, top 3 + confidence | Waiting on data | `inference/live_demo.py`; needs a model trained on real ISL |
+| 1 | Isolated ISL recognition, live, top 3 + confidence | Done (9 signs) | desktop demo and web app; INCLUDE Greetings model, 96.3% test top-1 by clip |
 | 1 | Isolated ASL | Waiting on data | `configs/experiment/asl_isolated.yaml`, `data/import_kaggle_asl.py` |
 | 2 | Continuous signing, CTC, auto boundaries | Partial | CTC head + stitched-sequence training + WER (`models/train_ctc.py`, D25); not yet in the live demo; no real continuous data |
 | 3 | Gloss to English/Hindi sentence | Partial | English done and checked (`inference/sentence.py`, D23); Hindi display-only, unreliable |
@@ -30,7 +30,7 @@ Updated at the end of Phase 2, 2026-12-11.
 | 5 | Reverse channel (speech/text to signs) | Done (9 ISL signs) | `inference/reverse.py`, skeleton player, letter cards for fingerspelling (D26); no real alphabet clips |
 | 6 | Fingerspelling heads | Done (code), not trained | ASL importer + CER trainer, ISL letter route (D27); Kaggle rate limit, no ISL alphabet data |
 | 7 | Language selection | Done | desktop `t` key and web selector; auto-detect stretch not started |
-| 8 | Conversation view, export | Not started | Phase 6 |
+| 8 | Conversation view, export | Done | web Interpreter is two-way; Download transcript saves a text file in the browser |
 | 9 | Kiosk mode | Done | `#/kiosk`: large text, no navigation, full-screen button |
 | 10 | Data recorder (countdown, reference, consent, landmarks only) | Done | CLI `data/record_cli.py` and web `#/recorder` (login, consent, countdown, landmarks only); no reference video yet |
 | 11 | Feedback loop | Done (collection) | click a wrong sign to correct it; stored in SQLite, shown in admin; not yet fed back into training |
@@ -42,11 +42,11 @@ Updated at the end of Phase 2, 2026-12-11.
 | Accuracy targets (90% demo ISL, 85% INCLUDE, 80% ASL) | Waiting on data | export reports signer-independent top-1 in `card.json` |
 | Robustness: left-handed signers | Done | `data/preprocess.py` canonicalise, `tests/test_preprocess.py` |
 | Robustness: lighting, distance, occlusion guidance | Partial | on-screen guidance; landmark-level robustness tests (noise, distance, lost hands, frame rate) in `docs/EVALUATION.md`; no real lighting test set |
-| WCAG 2.1 AA, keyboard, screen reader | Partial | labels, live regions, focus ring, keyboard-only use; no formal audit yet (Phase 8) |
+| WCAG 2.1 AA, keyboard, screen reader | Partial | labels, live regions, `lang=hi`, focus ring, keyboard path checked, contrast fixed; no screen-reader test with a real user, no formal audit |
 | No crash on camera disconnect | Done (not hardware-tested) | reconnect loop in `inference/live_demo.py` |
 | No crash on model load failure | Done (not hardware-tested) | landmarks-only mode with banner |
 | No crash on LLM timeout | Done | fallback to glosses on timeout/error (`tests/test_sentence.py`) |
-| Structured logs, per-stage latency, FPS overlay | Partial | demo logs + overlay; health endpoint Phase 6 |
+| Structured logs, per-stage latency, FPS overlay | Partial | demo logs + overlay; model ms per sign over WebSocket; Docker health check on `/api/languages` |
 
 ## 5. Architecture
 | # | Requirement | Status | Where / note |
@@ -60,7 +60,7 @@ Updated at the end of Phase 2, 2026-12-11.
 | 6 | Motion-energy boundaries, thresholds, hysteresis, repeat suppression | Done | `inference/segmentation.py`, tests |
 | 7 | LLM gloss to sentence | Done | Ollama qwen2.5:1.5b, schema + faithfulness check (D23) |
 | 8 | faster-whisper, Piper | Done | `inference/stt.py`, `inference/tts.py`; `python -m inference.voice_check` |
-| 9 | Text to gloss to clips | Not started | Phase 5 |
+| 9 | Text to gloss to clips | Done | `inference/text_to_gloss.py`, `inference/reverse.py` (D26) |
 | 10 | ONNX export, int8, onnxruntime (backend) | Done | `models/export.py` |
 | 10 | onnxruntime-web in browser | Not done (deviation, D28) | browser runs MediaPipe; the model runs on the local server |
 
@@ -101,30 +101,30 @@ Updated at the end of Phase 2, 2026-12-11.
 | Requirement | Status | Where / note |
 |---|---|---|
 | FastAPI, WebSocket, REST, DB, migrations | Done (SQLite, no migrations tool) | `server/app.py`, `tests/test_server.py` |
-| React app and pages | Not started | Phase 6 |
+| React app and pages | Done | `web/`: interpreter, kiosk, recorder, admin, about |
 | Landmarks-only processing and storage | Done (Phase 1 scope) | demo, recorder |
 | Consent screen + deletion on request | Done | web recorder consent + admin deletion (tested) |
 | Auth, secrets, .env.example, LLM sanitising | Done | scrypt + 30 min tokens; `.env.example`; LLM output schema + faithfulness check (D23); request size limits |
 | Pinned dependencies | Done | `uv.lock` |
-| Dependency scanning | Not started | Phase 8 |
+| Dependency scanning | Done | CI: pip-audit on uv.lock pins, npm audit (high) |
 
 ## 12. Testing and quality
 | Requirement | Status | Where / note |
 |---|---|---|
 | Unit tests: preprocessing, augmentation, shapes, smoothing, importers, fine-tuning | Done | `tests/` (29 tests) |
-| Unit tests: CTC decoding, API | Not started | Phase 4, 6 |
+| Unit tests: CTC decoding, API | Done | `tests/test_ctc.py`, `tests/test_server.py` |
 | Integration test: landmark stream through full pipeline | Done | `tests/test_integration.py` (synthetic stream) |
-| Frontend tests, e2e fake camera | Not started | Phase 6 |
+| Frontend tests, e2e fake camera | Not done | TypeScript strict build in CI and a manual browser check only |
 | ruff, black, mypy | Done | `pyproject.toml`, all pass |
-| ESLint, Prettier | Not started | Phase 6 |
-| GitHub Actions | Done (not yet run on GitHub) | `.github/workflows/ci.yml` |
+| ESLint, Prettier | Not done | `tsc` strict with unused-code checks instead |
+| GitHub Actions | Done | python, web build + npm audit, Docker build jobs |
 
 ## 13-16. Layout, demo, deliverables
 | Requirement | Status | Where / note |
 |---|---|---|
-| Repo layout | Partial | data, models, inference, configs, docs, scripts exist; nlp, backend, frontend, eval later |
+| Repo layout | Done (own names) | `server/` = backend, `web/` = frontend, evaluation in `models/evaluate_suite.py`, NLP in `inference/` |
 | Demo mode with warm-up | Done | `OnnxClassifier.warm_up`, called by the live demo |
-| DEMO.md 3-minute script, fallback video, results slide | Not started | Phase 8 |
-| Docker Compose one-command start | Not started | Phase 6/8 |
-| README, ARCHITECTURE, DATASETS, MODELS, DECISIONS | Partial | written for Phase 1 state |
+| DEMO.md 3-minute script, fallback video, results slide | Partial | `docs/DEMO.md` script + failure plan; results are `docs/EVALUATION.md` tables; fallback video needs a recorded rehearsal |
+| Docker Compose one-command start | Done (built in CI, not run on this Mac) | `Dockerfile`, `docker-compose.yml` with Ollama; CI job builds the image |
+| README, ARCHITECTURE, DATASETS, MODELS, DECISIONS | Done | updated for all phases; DECISIONS D1-D29 |
 | Model cards | Partial | `card.json` generated per export |

@@ -25,6 +25,9 @@ export function Interpreter({ kiosk = false }: { kiosk?: boolean }) {
   const [listening, setListening] = useState(false);
   const [voiceOn, setVoiceOn] = useState(true);
   const [fixing, setFixing] = useState<number | null>(null);
+  const [log, setLog] = useState<string[]>([]); // this conversation only; never sent anywhere
+  const note = (who: string, text: string) =>
+    setLog((l) => [...l, `${new Date().toLocaleTimeString()} ${who}: ${text}`]);
   const pending = useRef<string[]>([]);
   const lastWord = useRef(0);
   const hand = useRef(false);
@@ -82,6 +85,7 @@ export function Interpreter({ kiosk = false }: { kiosk?: boolean }) {
           api.sentence(lang, ws_).then((s) => {
             setSentence(s.english);
             setHindi(s.hindi);
+            note("Signer", s.english);
             if (voiceOn) api.speak(s.english);
           }).catch(() => setSentence(ws_.join(" ")));
         }
@@ -100,6 +104,7 @@ export function Interpreter({ kiosk = false }: { kiosk?: boolean }) {
   async function answer(text: string) {
     setHeard(text);
     if (!text.trim()) return;
+    note("Reply", text);
     try {
       setReply((await api.reverse(lang, text)).items);
     } catch (e) {
@@ -135,7 +140,8 @@ export function Interpreter({ kiosk = false }: { kiosk?: boolean }) {
       <section aria-label="Signer" className="space-y-3">
         <div className="relative overflow-hidden rounded-xl bg-black">
           <video ref={video} muted playsInline className="w-full -scale-x-100" aria-label="Your camera (mirrored)" />
-          {signing && <span className="absolute right-3 top-3 h-4 w-4 rounded-full bg-red-500" aria-label="Signing detected" />}
+          <span role="status" className="sr-only">{signing ? "Signing detected" : ""}</span>
+          {signing && <span className="absolute right-3 top-3 h-4 w-4 rounded-full bg-red-500" aria-hidden="true" />}
           {status && <p className="absolute inset-x-0 top-0 bg-black/70 p-3 text-amber-300" role="status">{status}</p>}
           {!status && !hand.current && !signing && (
             <p className="absolute inset-x-0 bottom-0 bg-black/60 p-2 text-sm text-amber-200">Keep both hands and your shoulders in view.</p>
@@ -152,7 +158,16 @@ export function Interpreter({ kiosk = false }: { kiosk?: boolean }) {
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={voiceOn} onChange={(e) => setVoiceOn(e.target.checked)} /> Speak sentences
           </label>
-          <button className="rounded bg-neutral-800 px-3 py-2" onClick={() => { setWords([]); setSentence(""); setHindi(null); }}>Clear</button>
+          <button className="rounded bg-neutral-800 px-3 py-2" onClick={() => { setWords([]); setSentence(""); setHindi(null); setLog([]); }}>Clear</button>
+          {log.length > 0 && (
+            <button className="rounded bg-neutral-800 px-3 py-2" onClick={() => {
+              const a = document.createElement("a");
+              a.href = URL.createObjectURL(new Blob([log.join("\n") + "\n"], { type: "text/plain" }));
+              a.download = "conversation.txt";
+              a.click();
+              URL.revokeObjectURL(a.href);
+            }}>Download transcript</button>
+          )}
         </div>
         <ol aria-label="Top guesses" className="space-y-1">
           {top3.map(([g, p]) => (
@@ -170,6 +185,8 @@ export function Interpreter({ kiosk = false }: { kiosk?: boolean }) {
           <p className={`${kiosk ? "text-2xl" : "text-lg"} flex flex-wrap gap-2`} aria-live="polite">
             {words.map((w, i) => (
               <button key={i} className="rounded bg-neutral-800 px-2" title="Wrong? Click to correct"
+                aria-label={`${w.word}${w.changed ? " (changed by the vocabulary check)" : ""}. Correct this sign`}
+                aria-expanded={fixing === i}
                 onClick={() => setFixing(fixing === i ? null : i)}>
                 {w.word}{w.changed ? "*" : ""}
               </button>
@@ -191,7 +208,7 @@ export function Interpreter({ kiosk = false }: { kiosk?: boolean }) {
         <div>
           <h2 className="text-sm uppercase tracking-wide text-neutral-400">Sentence</h2>
           <p className={`${big} font-semibold text-emerald-300`} aria-live="assertive">{sentence || "..."}</p>
-          {hindi && <p className="text-neutral-400">{hindi} <span className="text-xs">(experimental)</span></p>}
+          {hindi && <p className="text-neutral-300"><span lang="hi">{hindi}</span> <span className="text-xs">(Hindi, experimental)</span></p>}
         </div>
         <div className="space-y-2 rounded-xl bg-neutral-900 p-3">
           <h2 className="text-sm uppercase tracking-wide text-neutral-400">Reply to the signer</h2>

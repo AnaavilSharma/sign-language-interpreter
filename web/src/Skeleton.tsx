@@ -71,9 +71,8 @@ export function Skeleton({ items, size = 320 }: { items: ReverseItem[]; size?: n
     if (!ctx || all.length === 0) return;
     let i = 0;
     const timer = setInterval(() => {
-      draw(ctx, all[i], size);
-      i = (i + 1) % (all.length + 20); // short still pause, then repeat
-      if (i >= all.length) i = i === all.length + 19 ? 0 : i;
+      if (i < all.length) draw(ctx, all[i], size); // the last 20 ticks hold the final frame
+      i = (i + 1) % (all.length + 20);
     }, 1000 / 30);
     return () => clearInterval(timer);
   }, [items, size]);
