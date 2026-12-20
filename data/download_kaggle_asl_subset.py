@@ -60,12 +60,12 @@ def _api() -> Any:
     return _local.api
 
 
-def fetch(member: str, tmp: Path, attempts: int = 10) -> Path:
+def fetch(member: str, tmp: Path, attempts: int = 10, comp: str = COMP) -> Path:
     """Download one file, waiting through network drops (up to ~8 min) instead of failing."""
     for k in range(attempts):
         d = Path(tempfile.mkdtemp(dir=tmp))
         try:
-            _api().competition_download_file(COMP, member, path=str(d), quiet=True, unzip=True)
+            _api().competition_download_file(comp, member, path=str(d), quiet=True, unzip=True)
             (p,) = d.rglob("*.parquet")
             return p
         except Exception as e:

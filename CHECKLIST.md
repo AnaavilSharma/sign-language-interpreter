@@ -56,7 +56,7 @@ Updated at the end of Phase 2, 2026-12-11.
 | 3 | Centre/scale, mirror, mask, velocity, acceleration, distances | Done | `data/preprocess.py`, tests |
 | 4 | Transformer encoder (4 layers, 192, rotary) | Done | `models/model.py` |
 | 4 | CNN+GRU baseline benchmark | Not started | Phase 7 |
-| 5 | Per-language isolated / CTC / fingerspelling heads by config | Partial | isolated head registry done; CTC Phase 4, fingerspelling Phase 3 |
+| 5 | Per-language isolated / CTC / fingerspelling heads by config | Done (code) | classification + CTC heads; fingerspelling trainers (D27) not trained: no data |
 | 6 | Motion-energy boundaries, thresholds, hysteresis, repeat suppression | Done | `inference/segmentation.py`, tests |
 | 7 | LLM gloss to sentence | Done | Ollama qwen2.5:1.5b, schema + faithfulness check (D23) |
 | 8 | faster-whisper, Piper | Done | `inference/stt.py`, `inference/tts.py`; `python -m inference.voice_check` |

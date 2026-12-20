@@ -1,0 +1,16 @@
+# ASL fingerspelling (Kaggle asl-fingerspelling phrases), CTC over characters, metric CER.
+# Data: uv run --with kaggle --with six python -m data.import_kaggle_fingerspell --download 3
+#       then: python -m data.splits --manifest cache/landmarks/asl_fingerspell/manifest.csv \
+#               --out data/splits/asl_fingerspell.json
+name: asl_fingerspell
+seed: 42
+manifest: cache/landmarks/asl_fingerspell/manifest.csv
+split: data/splits/asl_fingerspell.json
+model: configs/model/transformer.yaml
+head: asl_fingerspell
+max_len: 256
+batch_size: 32
+epochs: 60
+lr: 1.0e-3
+patience: 8
+augment: true

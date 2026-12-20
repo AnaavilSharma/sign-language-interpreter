@@ -1,0 +1,19 @@
+# ISL fingerspelling: isolated letter clips (gloss = one letter, e.g. recorded with
+# data/record_cli.py or imported) -> train an isolated letter model with models/train.py, export
+# it to artifacts/isl_letters, then run this to learn spelled words from stitched letters (CTC).
+# No ISL alphabet data is available yet, so this has not been run (docs/DECISIONS.md D27).
+name: isl_fingerspell
+seed: 42
+manifest: cache/landmarks/isl_letters/manifest.csv
+split: data/splits/isl_letters.json
+init_from: artifacts/isl_letters/best.pt
+head: isl_fingerspell
+max_len: 192
+clip_len: 24
+min_signs: 3
+max_signs: 8
+train_sequences: 4000
+batch_size: 32
+epochs: 40
+lr: 5.0e-4
+patience: 8

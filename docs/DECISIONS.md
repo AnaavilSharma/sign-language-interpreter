@@ -158,3 +158,13 @@ picks the items (longest known phrase, small words dropped, other words fingersp
 may only reorder them. On "Good morning Ravi, thank you" the unrestricted LLM had added "hello"
 and dropped the name, which is why. Fingerspelling shows letter cards: there is no ISL alphabet
 landmark data yet; per-letter clips in assets/reference/<lang>/letters/ are used when present.
+
+## D27. Fingerspelling: two routes, both waiting on data
+ASL: Kaggle "asl-fingerspelling" phrases (wide-format parquet, ~1,000 phrases per file) are
+imported to our 543-point layout (`data/import_kaggle_fingerspell.py`, no pandas) and trained
+with CTC over characters, metric CER (`models/train_fingerspell.py`). The importer downloads
+only N files; Kaggle was rate-limiting this account (HTTP 429) on 20 Dec, and the competition's
+rules must be accepted separately. ISL: no alphabet dataset is available to us; the route is
+isolated letter clips -> letter classifier (models/train.py) -> spelled words by stitching
+letters (models/train_ctc.py, configs/experiment/isl_fingerspell.yaml). Neither has been
+trained, so there is no CER yet; the reverse channel shows letter cards meanwhile (D26).
