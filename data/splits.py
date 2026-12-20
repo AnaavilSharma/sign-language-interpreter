@@ -53,7 +53,7 @@ def clip_split(
 
 
 def _key(path: str) -> str:
-    """Last folder + file stem, lower case: 'Greetings/48. Hello/MVI_0029.MOV' -> '48. hello/mvi_0029'."""
+    """Last folder + file stem, lower case: 'G/48. Hello/MVI_0029.MOV' -> '48. hello/mvi_0029'."""
     parts = Path(path.replace("\\", "/")).with_suffix("").parts
     return "/".join(parts[-2:]).lower()
 
@@ -86,7 +86,7 @@ def main() -> None:
     ap.add_argument(
         "--test-list",
         nargs="+",
-        help="CSV(s) naming the test videos (dataset authors' split); used when signer IDs are missing",
+        help="CSV(s) naming the test videos (authors' split), used when signer IDs are missing",
     )
     a = ap.parse_args()
     samples = read_manifest(a.manifest)
