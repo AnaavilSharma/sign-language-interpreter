@@ -11,14 +11,21 @@ PY="uv run python"
 best_val() { $PY -c "import json,sys; print(json.load(open(sys.argv[1]+'/summary.json'))['best_val_top1'])" "$1"; }
 train() { $PY -m models.train --config "$1" | tee /dev/stderr | sed -n 's/^run: //p'; }
 
+if [ "${SKIP_ASL:-0}" != 1 ]; then  # Kaggle download runs alongside INCLUDE (different servers)
+  echo "### ASL download started in the background (log: cache/asl_download.log)"
+  uv run -q --with kaggle --with six python -m data.download_kaggle_asl_subset \
+    --signs "${SIGNS:-50}" --workers 2 >> cache/asl_download.log 2>&1 &
+  ASL_PID=$!
+fi
+
 echo "### 1. ISL data (INCLUDE)"
 scripts/get_include.sh ${INCLUDE_CATS:-}
 [ -f data/splits/include.json ] || $PY -m data.splits --manifest cache/landmarks/include/manifest.csv \
   --out data/splits/include.json --test-list cache/landmarks/include/*test*.csv
 
 if [ "${SKIP_ASL:-0}" != 1 ]; then
-  echo "### 2. ASL data + model (Kaggle asl-signs)"
-  uv run -q --with kaggle --with six python -m data.download_kaggle_asl_subset --signs "${SIGNS:-50}" --workers 2
+  echo "### 2. ASL model (waiting for the Kaggle download)"
+  wait "$ASL_PID"
   [ -f data/splits/asl_kaggle.json ] || $PY -m data.splits \
     --manifest cache/landmarks/asl_kaggle/manifest.csv --out data/splits/asl_kaggle.json
   ASL_RUN=$(train configs/experiment/asl_isolated.yaml)
