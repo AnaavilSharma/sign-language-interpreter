@@ -115,7 +115,9 @@ def compose(
     return frames
 
 
-def play(frames: list[np.ndarray], fps: int = 30, window: str = "SignBridge signs") -> None:
+def play(
+    frames: list[np.ndarray], fps: int = 30, window: str = "Sign Language Interpreter: signs"
+) -> None:
     for f in frames:
         cv2.imshow(window, f)
         if cv2.waitKey(int(1000 / fps)) & 0xFF == ord("q"):

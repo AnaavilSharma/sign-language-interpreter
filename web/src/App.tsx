@@ -31,7 +31,7 @@ export function App() {
   return (
     <>
       <header className="flex items-center gap-4 border-b border-neutral-800 px-4 py-3">
-        <span className="text-lg font-bold text-amber-400">SignBridge</span>
+        <span className="text-lg font-bold text-amber-400">Sign Language Interpreter</span>
         <nav aria-label="Main" className="flex gap-3 text-sm">
           {(Object.keys(PAGES) as Page[]).map((p) => (
             <a key={p} href={`#/${p}`} aria-current={p === page ? "page" : undefined}

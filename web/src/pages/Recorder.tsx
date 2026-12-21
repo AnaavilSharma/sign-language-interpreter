@@ -5,7 +5,7 @@ import { createHolistic, extract, type Frame } from "../landmarks";
 import { Login } from "./Login";
 
 const CONSENT =
-  "I agree that SignBridge stores the hand, body and face landmark points (not video) of my " +
+  "I agree that the Sign Language Interpreter project stores the hand, body and face landmark points (not video) of my " +
   "signing to train and test sign recognition, and that I can ask for them to be deleted at any time.";
 
 export function Recorder() {

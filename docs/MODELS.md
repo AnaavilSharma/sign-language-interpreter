@@ -3,7 +3,7 @@
 | Model | Licence | Use |
 |---|---|---|
 | MediaPipe Holistic Landmarker (`holistic_landmarker.task`, float16) | Apache 2.0 | landmarks, pinned by SHA-256 in `scripts/setup.sh` |
-| SignBridge encoder + heads (this repo) | this repo's licence | sign recognition |
+| Sign Language Interpreter encoder + heads (this repo) | this repo's licence | sign recognition |
 
 ## Encoder
 Transformer, 4 layers, d_model 192, 4 heads, rotary positions, pre-LayerNorm, GELU FFN (x2),

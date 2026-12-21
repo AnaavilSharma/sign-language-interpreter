@@ -1,4 +1,4 @@
-# SignBridge server + web app, CPU only. Models are mounted from ./artifacts, not baked in.
+# Sign Language Interpreter server + web app, CPU only. Models are mounted from ./artifacts, not baked in.
 FROM node:24-slim AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./

@@ -1,15 +1,15 @@
 export function About() {
   return (
     <article className="mx-auto max-w-3xl space-y-4 p-4 leading-relaxed">
-      <h1 className="text-2xl font-semibold">About SignBridge</h1>
-      <p>SignBridge helps a deaf signer and a hearing person hold a short conversation at a help desk,
+      <h1 className="text-2xl font-semibold">About Sign Language Interpreter</h1>
+      <p>Sign Language Interpreter helps a deaf signer and a hearing person hold a short conversation at a help desk,
         using a laptop and webcam. It recognises a limited vocabulary of Indian Sign Language (ISL) and
         American Sign Language (ASL). It is not a universal sign language translator and does not replace
         a qualified interpreter.</p>
       <h2 className="text-xl font-semibold">Privacy</h2>
       <ul className="list-disc pl-6">
         <li>Your camera video never leaves this browser. Only hand, body and face landmark points are sent to
-          the SignBridge server, which runs on this machine.</li>
+          the Sign Language Interpreter server, which runs on this machine.</li>
         <li>Nothing is stored during a conversation. Recordings are made only in the Recorder, with recorded
           consent, store landmark points only, and are deleted on request.</li>
         <li>Speech typed or spoken in reply is processed on this machine and not stored.</li>

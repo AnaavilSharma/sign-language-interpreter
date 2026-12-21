@@ -151,7 +151,7 @@ def main() -> None:
                 if cap is not None:
                     cap.release()
                 cap = open_camera(a.camera)
-            cv2.imshow("SignBridge", img)
+            cv2.imshow("Sign Language Interpreter", img)
             if cv2.waitKey(30) & 0xFF == ord("q"):
                 break
             continue
@@ -221,7 +221,7 @@ def main() -> None:
                 0.55,
                 GREEN,
             )
-        cv2.imshow("SignBridge", img)
+        cv2.imshow("Sign Language Interpreter", img)
         key = cv2.waitKey(1) & 0xFF
         if key == ord("q"):
             break

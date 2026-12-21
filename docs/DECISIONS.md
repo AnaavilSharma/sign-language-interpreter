@@ -2,8 +2,8 @@
 
 Each entry: what we chose, why, and what it costs. Newest last.
 
-## D1. Name: SignBridge
-A working name for the repository and window titles. Change freely.
+## D1. Name: Sign Language Interpreter
+The working name was SignBridge; renamed on 21 Dec 2026 to match the repository. Internal identifiers (SIGNBRIDGE_* settings, the `signbridge` package and database file) keep the old name so existing setups keep working.
 
 ## D2. MediaPipe Tasks `HolisticLandmarker`, not the legacy Holistic solution
 MediaPipe 1.3 (the current release, installed by `uv sync`) no longer ships `mp.solutions`.

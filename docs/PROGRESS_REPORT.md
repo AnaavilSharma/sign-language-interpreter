@@ -1,4 +1,4 @@
-# SignBridge: progress report and completion plan
+# Sign Language Interpreter: progress report and completion plan
 
 Date: 20 December 2026. Detailed requirement-by-requirement status: [CHECKLIST.md](../CHECKLIST.md).
 

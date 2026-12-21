@@ -38,7 +38,7 @@ export function Interpreter({ kiosk = false }: { kiosk?: boolean }) {
       setLangs(ls);
       setLang((cur) => cur || (ls.find((l) => l.code === "isl") ?? ls[0])?.code || "");
       if (ls.length === 0) setStatus("No sign model is installed on the server yet.");
-    }).catch(() => setStatus("Cannot reach the SignBridge server. Is it running?"));
+    }).catch(() => setStatus("Cannot reach the Sign Language Interpreter server. Is it running?"));
   }, []);
 
   // Camera + landmarks + WebSocket loop.

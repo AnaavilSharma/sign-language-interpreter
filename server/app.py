@@ -1,5 +1,5 @@
-"""SignBridge local server: the browser sends landmarks (never video), gets signs, sentences,
-speech, transcriptions and reverse-channel sign animations back.
+"""Sign Language Interpreter local server: the browser sends landmarks (never video), gets
+signs, sentences, speech, transcriptions and reverse-channel sign animations back.
 
 Run: uv run uvicorn server.app:app --port 8000      (then open http://localhost:8000)
 Settings (environment, see .env.example): SIGNBRIDGE_SECRET, SIGNBRIDGE_DB, OLLAMA_URL, LLM_MODEL.
@@ -88,7 +88,7 @@ def create_app(
     web_dir: str = "web/dist",
     recordings_dir: str = "cache/landmarks/recorded",
 ) -> FastAPI:
-    app = FastAPI(title="SignBridge", docs_url=None, redoc_url=None)
+    app = FastAPI(title="Sign Language Interpreter", docs_url=None, redoc_url=None)
     db = connect(db_path)
     classifiers: dict[str, OnnxClassifier] = {}
     names: dict[str, str] = {}

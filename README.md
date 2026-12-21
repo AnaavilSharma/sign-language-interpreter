@@ -1,4 +1,4 @@
-# SignBridge
+# Sign Language Interpreter
 
 A multilingual, extensible sign language interpretation platform that runs on a laptop CPU.
 Indian Sign Language (ISL) first, American Sign Language (ASL) second. It is not universal:
