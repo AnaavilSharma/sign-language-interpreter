@@ -10,39 +10,42 @@ How to read this: where two intervals overlap, the test set cannot tell the vari
 
 | Variant | What changes | Test top-1 (95% CI) | Top-5 | Macro-F1 | Params | CPU ms/window (1 thread) | Val top-1 | Train top-1 | Train min |
 |---|---|---|---|---|---|---|---|---|---|
-| ours | Rotary Transformer, 4 layers, d192, augmentation, canonical hands | 96.3% (81.7%–99.3%) | 100.0% | 0.962 | 1.28M | 0.94 | 100.0% | 94.2% | 0.6 |
+| ours | Rotary Transformer, 4 layers, d192, augmentation, canonical hands | 88.9% (71.9%–96.1%) | 100.0% | 0.879 | 1.28M | 0.96 | 100.0% | 90.6% | 0.5 |
 
 ## Baselines
 
 | Variant | What changes | Test top-1 (95% CI) | Top-5 | Macro-F1 | Params | CPU ms/window (1 thread) | Val top-1 | Train top-1 | Train min |
 |---|---|---|---|---|---|---|---|---|---|
-| b1_bigru | B1: BiGRU | 96.3% (81.7%–99.3%) | 100.0% | 0.962 | 0.42M | 1.78 | 100.0% | 89.2% | 0.5 |
-| b2_cnn_gru | B2: 1D-CNN + BiGRU | 88.9% (71.9%–96.1%) | 100.0% | 0.892 | 0.79M | 1.89 | 100.0% | 87.8% | 0.7 |
-| b3_plain_transformer | B3: Transformer with learned absolute positions | 81.5% (63.3%–91.8%) | 100.0% | 0.810 | 1.29M | 4.77 | 100.0% | 80.6% | 0.5 |
+| b1_bigru | B1: BiGRU | 96.3% (81.7%–99.3%) | 100.0% | 0.962 | 0.42M | 1.69 | 100.0% | 93.5% | 0.4 |
+| b2_cnn_gru | B2: 1D-CNN + BiGRU | 96.3% (81.7%–99.3%) | 100.0% | 0.962 | 0.79M | 1.85 | 100.0% | 85.6% | 0.7 |
+| b3_plain_transformer | B3: Transformer with learned absolute positions | 100.0% (87.5%–100.0%) | 100.0% | 1.000 | 1.29M | 0.95 | 100.0% | 89.9% | 0.5 |
 
 ## Ablations
 
 | Variant | What changes | Test top-1 (95% CI) | Top-5 | Macro-F1 | Params | CPU ms/window (1 thread) | Val top-1 | Train top-1 | Train min |
 |---|---|---|---|---|---|---|---|---|---|
-| no_augment | no augmentation | 100.0% (87.5%–100.0%) | 100.0% | 1.000 | 1.28M | 0.98 | 95.8% | 100.0% | 2.5 |
-| no_face | face points removed | 100.0% (87.5%–100.0%) | 100.0% | 1.000 | 1.28M | 0.98 | 100.0% | 94.2% | 0.6 |
-| no_pose | body points removed | 92.6% (76.6%–97.9%) | 100.0% | 0.917 | 1.28M | 0.97 | 100.0% | 86.3% | 0.7 |
-| no_canonical | left-handed signers not mirrored | 100.0% (87.5%–100.0%) | 100.0% | 1.000 | 1.28M | 0.99 | 100.0% | 87.1% | 0.6 |
-| small | 2 layers, d96 | 92.6% (76.6%–97.9%) | 100.0% | 0.924 | 0.19M | 0.37 | 100.0% | 88.5% | 0.4 |
+| no_augment | no augmentation | 100.0% (87.5%–100.0%) | 100.0% | 1.000 | 1.28M | 1.67 | 95.8% | 100.0% | 1.8 |
+| no_face | face points removed | 100.0% (87.5%–100.0%) | 100.0% | 1.000 | 1.28M | 0.96 | 100.0% | 85.6% | 1.4 |
+| no_pose | body points removed | 96.3% (81.7%–99.3%) | 100.0% | 0.962 | 1.28M | 0.95 | 100.0% | 87.8% | 0.6 |
+| no_canonical | left-handed signers not mirrored | 88.9% (71.9%–96.1%) | 100.0% | 0.886 | 1.28M | 0.96 | 100.0% | 87.1% | 0.5 |
+| small | 2 layers, d96 | 96.3% (81.7%–99.3%) | 100.0% | 0.962 | 0.19M | 0.37 | 100.0% | 86.3% | 0.3 |
 
 ## Robustness (ours)
 
 | Condition | Test top-1 (95% CI) | Top-5 |
 |---|---|---|
-| clean | 96.3% (81.7%–99.3%) | 100.0% |
-| noise_0.005 | 92.6% (76.6%–97.9%) | 100.0% |
-| noise_0.015 | 88.9% (71.9%–96.1%) | 100.0% |
-| half_frame_rate | 81.5% (63.3%–91.8%) | 100.0% |
+| clean | 88.9% (71.9%–96.1%) | 100.0% |
+| noise_0.005 | 85.2% (67.5%–94.1%) | 100.0% |
+| noise_0.015 | 81.5% (63.3%–91.8%) | 100.0% |
+| half_frame_rate | 85.2% (67.5%–94.1%) | 100.0% |
 | hands_lost_20pct | 92.6% (76.6%–97.9%) | 100.0% |
-| further_away_x0.6 | 96.3% (81.7%–99.3%) | 100.0% |
-| left_handed_signer | 96.3% (81.7%–99.3%) | 100.0% |
+| further_away_x0.6 | 88.9% (71.9%–96.1%) | 100.0% |
+| hips_hidden | 88.9% (71.9%–96.1%) | 100.0% |
+| sitting_close | 88.9% (71.9%–96.1%) | 100.0% |
+| left_handed_signer | 88.9% (71.9%–96.1%) | 100.0% |
 
 ## Most common mistakes (ours)
 
-- good evening read as good morning: 1
+- good evening read as good morning: 2
+- pleased read as hello: 1
 

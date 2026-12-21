@@ -207,3 +207,16 @@ The cost is latency: a word appears about half a second after the hands stop, ab
 300 ms target. The browser now sends timestamps and the server resamples every stream to
 25 FPS (`inference/pipeline.py: Resampler`), since the segmenter and the velocity features
 count frames; the page shows the tracking frame rate and warns below 10 FPS.
+
+## D31. Train for a seated laptop user; correct the camera's aspect ratio in the browser
+Every INCLUDE signer stands with the whole body in view, filmed 16:9. A laptop user sits close,
+hips hidden, hands dropping out of frame at rest, often on a 4:3 picture. On the test clips
+those conditions cut whole-clip accuracy from 26/27 to 14/27 (sitting close), 22/27 (hips
+hidden) and 24/27 (4:3). Two fixes:
+- The browser asks for 1280x720 and rescales y by (16/9) / (camera aspect), so a hand has the
+  same shape in numbers as in the training videos.
+- Training augmentation hides the hips (p 0.5) and cuts the frame off 1.2-3.5 shoulder widths
+  below the shoulders (p 0.5), dropping any hand whose wrist falls out of frame.
+Retrained model: 24/27 standing (was 26/27; inside the interval), 23/27 sitting close (was
+14/27); through the live path 23/27 and 21/27 (was 22/27 and 13/27). Deployed it, because a
+laptop user is the real case. The evaluation suite now also tests hips hidden and sitting close.

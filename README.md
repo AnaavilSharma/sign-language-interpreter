@@ -5,8 +5,8 @@ Indian Sign Language (ISL) first, American Sign Language (ASL) second. It is not
 it recognises the signs it was trained on, for the languages it has heads for.
 
 **Status: all 8 phases built; models limited by data.** Working end to end: landmarks,
-isolated ISL recognition (9 INCLUDE signs, 96.3% test top-1, split by clip, not
-signer-independent), vocabulary check, LLM sentences, speech in and out, reverse channel,
+isolated ISL recognition (9 INCLUDE signs, 88.9% test top-1 both standing and seated close to
+the camera, split by clip, not signer-independent), vocabulary check, LLM sentences, speech in and out, reverse channel,
 web app with kiosk, recorder and admin, evaluation suite, Docker Compose. Waiting on data: ASL
 (Kaggle rate limit), more INCLUDE categories (downloading), fingerspelling, natural continuous
 signing. See [CHECKLIST.md](CHECKLIST.md) for every requirement and its status, and

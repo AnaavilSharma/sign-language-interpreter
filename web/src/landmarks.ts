@@ -18,10 +18,14 @@ export async function createHolistic(): Promise<HolisticLandmarker> {
   });
 }
 
-function push(out: Frame, pts: NormalizedLandmark[] | undefined, idx: number[]) {
+// MediaPipe gives x and y as fractions of width and height, so the same hand shape has
+// different numbers on a 4:3 and a 16:9 camera. Training videos are 16:9: rescale y to match.
+const TRAIN_ASPECT = 16 / 9;
+
+function push(out: Frame, pts: NormalizedLandmark[] | undefined, idx: number[], yScale: number) {
   for (const i of idx) {
     const p = pts?.[i];
-    out.push(p ? p.x : null, p ? p.y : null);
+    out.push(p ? p.x : null, p ? (p.y - 0.5) * yScale + 0.5 : null);
   }
 }
 
@@ -29,11 +33,13 @@ const range21 = Array.from({ length: 21 }, (_, i) => i);
 
 export function extract(h: HolisticLandmarker, video: HTMLVideoElement, ts: number): Frame {
   const r = h.detectForVideo(video, ts);
+  const aspect = video.videoWidth / video.videoHeight || TRAIN_ASPECT;
+  const k = TRAIN_ASPECT / aspect;
   const out: Frame = [];
-  push(out, r.leftHandLandmarks[0], range21);
-  push(out, r.rightHandLandmarks[0], range21);
-  push(out, r.poseLandmarks[0], POSE_IDX);
-  push(out, r.faceLandmarks[0], FACE_IDX);
+  push(out, r.leftHandLandmarks[0], range21, k);
+  push(out, r.rightHandLandmarks[0], range21, k);
+  push(out, r.poseLandmarks[0], POSE_IDX, k);
+  push(out, r.faceLandmarks[0], FACE_IDX, k);
   return out;
 }
 

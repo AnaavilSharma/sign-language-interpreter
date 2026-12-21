@@ -49,7 +49,7 @@ export function Interpreter({ kiosk = false }: { kiosk?: boolean }) {
     let stream: MediaStream | null = null;
     (async () => {
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+        stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } } });
       } catch {
         setStatus("Camera blocked or missing: allow camera access in the browser and reload.");
         return;

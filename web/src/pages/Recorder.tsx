@@ -26,7 +26,7 @@ export function Recorder() {
     if (!token || !agreed) return;
     let stream: MediaStream | null = null;
     (async () => {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+      stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } } });
       video.current!.srcObject = stream;
       await video.current!.play();
       holistic.current = await createHolistic();

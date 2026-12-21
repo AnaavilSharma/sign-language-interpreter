@@ -74,6 +74,16 @@ def perturbations(seed: int = 0) -> dict[str, Perturb]:
     def scale(k: float) -> Perturb:  # signer further from the camera
         return lambda p: (p - 0.5) * k + 0.5
 
+    def hips_hidden(p: np.ndarray) -> np.ndarray:  # seated at a desk
+        p = p.copy()
+        p[:, [L._sel(L.POSE0 + 23), L._sel(L.POSE0 + 24)]] = np.nan
+        return p
+
+    def sitting_close(p: np.ndarray) -> np.ndarray:  # body fills the frame, resting hands leave it
+        p = (p - 0.5) * 1.8 + 0.5
+        p[p[..., 1] > 1.0] = np.nan
+        return hips_hidden(p)
+
     return {
         "clean": lambda p: p,
         "noise_0.005": noise(0.005),
@@ -81,6 +91,8 @@ def perturbations(seed: int = 0) -> dict[str, Perturb]:
         "half_frame_rate": lambda p: p[::2],
         "hands_lost_20pct": drop_hand_frames(0.2),
         "further_away_x0.6": scale(0.6),
+        "hips_hidden": hips_hidden,
+        "sitting_close": sitting_close,
         # A left-handed signer, through the same canonicalisation the app uses.
         "left_handed_signer": lambda p: canonicalize(mirror(p)),
     }

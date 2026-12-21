@@ -9,6 +9,8 @@ import numpy as np
 from data import layout as L
 from data.preprocess import mirror
 
+HIPS = [L._sel(L.POSE0 + 23), L._sel(L.POSE0 + 24)]
+
 
 @dataclass
 class AugmentConfig:
@@ -23,6 +25,11 @@ class AugmentConfig:
     mask_hand_p: float = 0.1
     mask_face_p: float = 0.15
     mirror_p: float = 0.1
+    # Seated laptop users: hips hidden, and the frame cut off somewhere between the chest and
+    # where resting hands are (INCLUDE signers stand, whole body in view; D31).
+    hide_hips_p: float = 0.5
+    crop_bottom_p: float = 0.5
+    crop_bottom_sw: tuple[float, float] = (1.2, 3.5)  # frame edge, shoulder widths below shoulders
 
 
 class Augmenter:
@@ -33,6 +40,7 @@ class Augmenter:
     def __call__(self, pts: np.ndarray) -> np.ndarray:
         c, r = self.cfg, self.rng
         pts = self._time(pts)
+        pts = self._seated(pts)
         # Spatial: rotation, scale, shear, translation about the visible-points centre.
         centre = np.nanmean(pts.reshape(-1, 2), axis=0)
         if np.isnan(centre).any():
@@ -52,6 +60,23 @@ class Augmenter:
         if r.random() < c.mirror_p:
             pts = mirror(pts)
         return pts.astype(np.float32)
+
+    def _seated(self, pts: np.ndarray) -> np.ndarray:
+        c, r = self.cfg, self.rng
+        pts = pts.copy()
+        if r.random() < c.hide_hips_p:
+            pts[:, HIPS] = np.nan
+        if r.random() < c.crop_bottom_p:
+            ls, rs = pts[:, L.P_LSHOULDER], pts[:, L.P_RSHOULDER]
+            sw = np.nanmedian(np.linalg.norm(ls - rs, axis=-1))
+            sy = np.nanmedian((ls[:, 1] + rs[:, 1]) / 2)
+            if np.isfinite(sw) and np.isfinite(sy):
+                edge = sy + r.uniform(*c.crop_bottom_sw) * sw
+                for hand in (L.SL_LH, L.SL_RH):  # a hand whose wrist is out of frame is lost
+                    out = pts[:, hand][:, L.WRIST, 1] > edge
+                    pts[out, hand] = np.nan
+                pts[pts[..., 1] > edge] = np.nan
+        return pts
 
     def _time(self, pts: np.ndarray) -> np.ndarray:
         c, r = self.cfg, self.rng

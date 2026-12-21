@@ -3,24 +3,24 @@
   "base": "configs/experiment/include_scratch.yaml",
   "variants": {
     "ours": {
-      "run": "runs/20261220-214406_include_ours",
+      "run": "runs/20261221-175556_include_ours",
       "test": {
         "n": 27,
-        "top1": 0.9629629629629629,
+        "top1": 0.8888888888888888,
         "top1_ci95": [
-          0.817,
-          0.993
+          0.719,
+          0.961
         ],
         "top5": 1.0,
-        "macro_f1": 0.9619047619047618
+        "macro_f1": 0.8785714285714286
       },
       "params": 1277001,
-      "latency_ms_1thread": 0.94,
+      "latency_ms_1thread": 0.96,
       "summary": {
         "name": "include_ours",
         "init_from": null,
         "seed": 42,
-        "git_commit": "fc10826713964beea67264d64b26794dbb8bbd55",
+        "git_commit": "0f4f406815e07d11444a6e843b2103ca7232d572",
         "device": "cpu",
         "signer_independent": false,
         "n": {
@@ -30,11 +30,11 @@
         },
         "num_classes": 9,
         "best_val_top1": 1.0,
-        "train_top1_at_best": 0.9424,
-        "overfit_gap": -0.0576,
+        "train_top1_at_best": 0.9065,
+        "overfit_gap": -0.0935,
         "test": {
-          "loss": 0.2174167103237576,
-          "top1": 0.9629629629629629,
+          "loss": 0.39890819125705296,
+          "top1": 0.8888888888888888,
           "top5": 1.0
         }
       },
@@ -42,31 +42,16 @@
         [
           "good evening",
           "good morning",
+          2
+        ],
+        [
+          "pleased",
+          "hello",
           1
         ]
       ],
       "robustness": {
         "clean": {
-          "n": 27,
-          "top1": 0.9629629629629629,
-          "top1_ci95": [
-            0.817,
-            0.993
-          ],
-          "top5": 1.0,
-          "macro_f1": 0.9619047619047618
-        },
-        "noise_0.005": {
-          "n": 27,
-          "top1": 0.9259259259259259,
-          "top1_ci95": [
-            0.766,
-            0.979
-          ],
-          "top5": 1.0,
-          "macro_f1": 0.9277777777777777
-        },
-        "noise_0.015": {
           "n": 27,
           "top1": 0.8888888888888888,
           "top1_ci95": [
@@ -74,9 +59,19 @@
             0.961
           ],
           "top5": 1.0,
-          "macro_f1": 0.8867724867724868
+          "macro_f1": 0.8785714285714286
         },
-        "half_frame_rate": {
+        "noise_0.005": {
+          "n": 27,
+          "top1": 0.8518518518518519,
+          "top1_ci95": [
+            0.675,
+            0.941
+          ],
+          "top5": 1.0,
+          "macro_f1": 0.847089947089947
+        },
+        "noise_0.015": {
           "n": 27,
           "top1": 0.8148148148148148,
           "top1_ci95": [
@@ -84,7 +79,17 @@
             0.918
           ],
           "top5": 1.0,
-          "macro_f1": 0.8111111111111111
+          "macro_f1": 0.773015873015873
+        },
+        "half_frame_rate": {
+          "n": 27,
+          "top1": 0.8518518518518519,
+          "top1_ci95": [
+            0.675,
+            0.941
+          ],
+          "top5": 1.0,
+          "macro_f1": 0.847089947089947
         },
         "hands_lost_20pct": {
           "n": 27,
@@ -94,35 +99,55 @@
             0.979
           ],
           "top5": 1.0,
-          "macro_f1": 0.9238095238095236
+          "macro_f1": 0.9166666666666666
         },
         "further_away_x0.6": {
           "n": 27,
-          "top1": 0.9629629629629629,
+          "top1": 0.8888888888888888,
           "top1_ci95": [
-            0.817,
-            0.993
+            0.719,
+            0.961
           ],
           "top5": 1.0,
-          "macro_f1": 0.9619047619047618
+          "macro_f1": 0.8785714285714286
+        },
+        "hips_hidden": {
+          "n": 27,
+          "top1": 0.8888888888888888,
+          "top1_ci95": [
+            0.719,
+            0.961
+          ],
+          "top5": 1.0,
+          "macro_f1": 0.8785714285714286
+        },
+        "sitting_close": {
+          "n": 27,
+          "top1": 0.8888888888888888,
+          "top1_ci95": [
+            0.719,
+            0.961
+          ],
+          "top5": 1.0,
+          "macro_f1": 0.8785714285714286
         },
         "left_handed_signer": {
           "n": 27,
-          "top1": 0.9629629629629629,
+          "top1": 0.8888888888888888,
           "top1_ci95": [
-            0.817,
-            0.993
+            0.719,
+            0.961
           ],
           "top5": 1.0,
-          "macro_f1": 0.9619047619047618
+          "macro_f1": 0.8785714285714286
         }
       },
       "group": "ours",
       "about": "Rotary Transformer, 4 layers, d192, augmentation, canonical hands",
-      "train_minutes": 0.6
+      "train_minutes": 0.5
     },
     "b1_bigru": {
-      "run": "runs/20261220-214438_include_b1_bigru",
+      "run": "runs/20261221-175625_include_b1_bigru",
       "test": {
         "n": 27,
         "top1": 0.9629629629629629,
@@ -134,12 +159,12 @@
         "macro_f1": 0.9619047619047618
       },
       "params": 422985,
-      "latency_ms_1thread": 1.78,
+      "latency_ms_1thread": 1.69,
       "summary": {
         "name": "include_b1_bigru",
         "init_from": null,
         "seed": 42,
-        "git_commit": "fc10826713964beea67264d64b26794dbb8bbd55",
+        "git_commit": "0f4f406815e07d11444a6e843b2103ca7232d572",
         "device": "cpu",
         "signer_independent": false,
         "n": {
@@ -149,44 +174,44 @@
         },
         "num_classes": 9,
         "best_val_top1": 1.0,
-        "train_top1_at_best": 0.8921,
-        "overfit_gap": -0.1079,
+        "train_top1_at_best": 0.9353,
+        "overfit_gap": -0.0647,
         "test": {
-          "loss": 0.34982709531430844,
+          "loss": 0.3898463425812898,
           "top1": 0.9629629629629629,
           "top5": 1.0
         }
       },
       "confusions": [
         [
-          "good morning",
           "good evening",
+          "good morning",
           1
         ]
       ],
       "group": "baseline",
       "about": "B1: BiGRU",
-      "train_minutes": 0.5
+      "train_minutes": 0.4
     },
     "b2_cnn_gru": {
-      "run": "runs/20261220-214506_include_b2_cnn_gru",
+      "run": "runs/20261221-175650_include_b2_cnn_gru",
       "test": {
         "n": 27,
-        "top1": 0.8888888888888888,
+        "top1": 0.9629629629629629,
         "top1_ci95": [
-          0.719,
-          0.961
+          0.817,
+          0.993
         ],
         "top5": 1.0,
-        "macro_f1": 0.892063492063492
+        "macro_f1": 0.9619047619047618
       },
       "params": 792009,
-      "latency_ms_1thread": 1.89,
+      "latency_ms_1thread": 1.85,
       "summary": {
         "name": "include_b2_cnn_gru",
         "init_from": null,
         "seed": 42,
-        "git_commit": "fc10826713964beea67264d64b26794dbb8bbd55",
+        "git_commit": "0f4f406815e07d11444a6e843b2103ca7232d572",
         "device": "cpu",
         "signer_independent": false,
         "n": {
@@ -196,28 +221,18 @@
         },
         "num_classes": 9,
         "best_val_top1": 1.0,
-        "train_top1_at_best": 0.8777,
-        "overfit_gap": -0.1223,
+        "train_top1_at_best": 0.8561,
+        "overfit_gap": -0.1439,
         "test": {
-          "loss": 0.38104788462320965,
-          "top1": 0.8888888888888888,
+          "loss": 0.2967447351526331,
+          "top1": 0.9629629629629629,
           "top5": 1.0
         }
       },
       "confusions": [
         [
+          "good evening",
           "good morning",
-          "good afternoon",
-          1
-        ],
-        [
-          "good afternoon",
-          "hello",
-          1
-        ],
-        [
-          "good night",
-          "good afternoon",
           1
         ]
       ],
@@ -226,24 +241,24 @@
       "train_minutes": 0.7
     },
     "b3_plain_transformer": {
-      "run": "runs/20261220-214551_include_b3_plain_transformer",
+      "run": "runs/20261221-175732_include_b3_plain_transformer",
       "test": {
         "n": 27,
-        "top1": 0.8148148148148148,
+        "top1": 1.0,
         "top1_ci95": [
-          0.633,
-          0.918
+          0.875,
+          1.0
         ],
         "top5": 1.0,
-        "macro_f1": 0.8097883597883597
+        "macro_f1": 1.0
       },
       "params": 1289289,
-      "latency_ms_1thread": 4.77,
+      "latency_ms_1thread": 0.95,
       "summary": {
         "name": "include_b3_plain_transformer",
         "init_from": null,
         "seed": 42,
-        "git_commit": "fc10826713964beea67264d64b26794dbb8bbd55",
+        "git_commit": "0f4f406815e07d11444a6e843b2103ca7232d572",
         "device": "cpu",
         "signer_independent": false,
         "n": {
@@ -253,42 +268,21 @@
         },
         "num_classes": 9,
         "best_val_top1": 1.0,
-        "train_top1_at_best": 0.8058,
-        "overfit_gap": -0.1942,
+        "train_top1_at_best": 0.8993,
+        "overfit_gap": -0.1007,
         "test": {
-          "loss": 0.4541131125556098,
-          "top1": 0.8148148148148148,
+          "loss": 0.14916744938603155,
+          "top1": 1.0,
           "top5": 1.0
         }
       },
-      "confusions": [
-        [
-          "hello",
-          "good afternoon",
-          2
-        ],
-        [
-          "good morning",
-          "good evening",
-          1
-        ],
-        [
-          "good evening",
-          "good morning",
-          1
-        ],
-        [
-          "good night",
-          "good morning",
-          1
-        ]
-      ],
+      "confusions": [],
       "group": "baseline",
       "about": "B3: Transformer with learned absolute positions",
       "train_minutes": 0.5
     },
     "no_augment": {
-      "run": "runs/20261220-214623_include_no_augment",
+      "run": "runs/20261221-175803_include_no_augment",
       "test": {
         "n": 27,
         "top1": 1.0,
@@ -300,12 +294,12 @@
         "macro_f1": 1.0
       },
       "params": 1277001,
-      "latency_ms_1thread": 0.98,
+      "latency_ms_1thread": 1.67,
       "summary": {
         "name": "include_no_augment",
         "init_from": null,
         "seed": 42,
-        "git_commit": "fc10826713964beea67264d64b26794dbb8bbd55",
+        "git_commit": "0f4f406815e07d11444a6e843b2103ca7232d572",
         "device": "cpu",
         "signer_independent": false,
         "n": {
@@ -326,10 +320,10 @@
       "confusions": [],
       "group": "ablation",
       "about": "no augmentation",
-      "train_minutes": 2.5
+      "train_minutes": 1.8
     },
     "no_face": {
-      "run": "runs/20261220-214852_include_no_face",
+      "run": "runs/20261221-175951_include_no_face",
       "test": {
         "n": 27,
         "top1": 1.0,
@@ -341,12 +335,12 @@
         "macro_f1": 1.0
       },
       "params": 1277001,
-      "latency_ms_1thread": 0.98,
+      "latency_ms_1thread": 0.96,
       "summary": {
         "name": "include_no_face",
         "init_from": null,
         "seed": 42,
-        "git_commit": "fc10826713964beea67264d64b26794dbb8bbd55",
+        "git_commit": "0f4f406815e07d11444a6e843b2103ca7232d572",
         "device": "cpu",
         "signer_independent": false,
         "n": {
@@ -356,10 +350,10 @@
         },
         "num_classes": 9,
         "best_val_top1": 1.0,
-        "train_top1_at_best": 0.9424,
-        "overfit_gap": -0.0576,
+        "train_top1_at_best": 0.8561,
+        "overfit_gap": -0.1439,
         "test": {
-          "loss": 0.11675538840117278,
+          "loss": 0.20636811079802336,
           "top1": 1.0,
           "top5": 1.0
         }
@@ -367,27 +361,27 @@
       "confusions": [],
       "group": "ablation",
       "about": "face points removed",
-      "train_minutes": 0.6
+      "train_minutes": 1.4
     },
     "no_pose": {
-      "run": "runs/20261220-214930_include_no_pose",
+      "run": "runs/20261221-180113_include_no_pose",
       "test": {
         "n": 27,
-        "top1": 0.9259259259259259,
+        "top1": 0.9629629629629629,
         "top1_ci95": [
-          0.766,
-          0.979
+          0.817,
+          0.993
         ],
         "top5": 1.0,
-        "macro_f1": 0.9166666666666666
+        "macro_f1": 0.9619047619047618
       },
       "params": 1277001,
-      "latency_ms_1thread": 0.97,
+      "latency_ms_1thread": 0.95,
       "summary": {
         "name": "include_no_pose",
         "init_from": null,
         "seed": 42,
-        "git_commit": "fc10826713964beea67264d64b26794dbb8bbd55",
+        "git_commit": "0f4f406815e07d11444a6e843b2103ca7232d572",
         "device": "cpu",
         "signer_independent": false,
         "n": {
@@ -397,11 +391,11 @@
         },
         "num_classes": 9,
         "best_val_top1": 1.0,
-        "train_top1_at_best": 0.8633,
-        "overfit_gap": -0.1367,
+        "train_top1_at_best": 0.8777,
+        "overfit_gap": -0.1223,
         "test": {
-          "loss": 0.25859207577175564,
-          "top1": 0.9259259259259259,
+          "loss": 0.20102878853126807,
+          "top1": 0.9629629629629629,
           "top5": 1.0
         }
       },
@@ -409,32 +403,32 @@
         [
           "good morning",
           "good night",
-          2
+          1
         ]
       ],
       "group": "ablation",
       "about": "body points removed",
-      "train_minutes": 0.7
+      "train_minutes": 0.6
     },
     "no_canonical": {
-      "run": "runs/20261220-215009_include_no_canonical",
+      "run": "runs/20261221-180148_include_no_canonical",
       "test": {
         "n": 27,
-        "top1": 1.0,
+        "top1": 0.8888888888888888,
         "top1_ci95": [
-          0.875,
-          1.0
+          0.719,
+          0.961
         ],
         "top5": 1.0,
-        "macro_f1": 1.0
+        "macro_f1": 0.8857142857142857
       },
       "params": 1277001,
-      "latency_ms_1thread": 0.99,
+      "latency_ms_1thread": 0.96,
       "summary": {
         "name": "include_no_canonical",
         "init_from": null,
         "seed": 42,
-        "git_commit": "fc10826713964beea67264d64b26794dbb8bbd55",
+        "git_commit": "0f4f406815e07d11444a6e843b2103ca7232d572",
         "device": "cpu",
         "signer_independent": false,
         "n": {
@@ -447,27 +441,38 @@
         "train_top1_at_best": 0.8705,
         "overfit_gap": -0.1295,
         "test": {
-          "loss": 0.22744989395141602,
-          "top1": 1.0,
+          "loss": 0.29522952327021845,
+          "top1": 0.8888888888888888,
           "top5": 1.0
         }
       },
-      "confusions": [],
+      "confusions": [
+        [
+          "good evening",
+          "good morning",
+          2
+        ],
+        [
+          "good morning",
+          "good evening",
+          1
+        ]
+      ],
       "group": "ablation",
       "about": "left-handed signers not mirrored",
-      "train_minutes": 0.6
+      "train_minutes": 0.5
     },
     "small": {
-      "run": "runs/20261220-215044_include_small",
+      "run": "runs/20261221-180218_include_small",
       "test": {
         "n": 27,
-        "top1": 0.9259259259259259,
+        "top1": 0.9629629629629629,
         "top1_ci95": [
-          0.766,
-          0.979
+          0.817,
+          0.993
         ],
         "top5": 1.0,
-        "macro_f1": 0.9238095238095239
+        "macro_f1": 0.961904761904762
       },
       "params": 194025,
       "latency_ms_1thread": 0.37,
@@ -475,7 +480,7 @@
         "name": "include_small",
         "init_from": null,
         "seed": 42,
-        "git_commit": "fc10826713964beea67264d64b26794dbb8bbd55",
+        "git_commit": "0f4f406815e07d11444a6e843b2103ca7232d572",
         "device": "cpu",
         "signer_independent": false,
         "n": {
@@ -485,29 +490,24 @@
         },
         "num_classes": 9,
         "best_val_top1": 1.0,
-        "train_top1_at_best": 0.8849,
-        "overfit_gap": -0.1151,
+        "train_top1_at_best": 0.8633,
+        "overfit_gap": -0.1367,
         "test": {
-          "loss": 0.2838405326560692,
-          "top1": 0.9259259259259259,
+          "loss": 0.232588909290455,
+          "top1": 0.9629629629629629,
           "top5": 1.0
         }
       },
       "confusions": [
         [
-          "good afternoon",
-          "good night",
-          1
-        ],
-        [
-          "good evening",
-          "good morning",
+          "pleased",
+          "hello",
           1
         ]
       ],
       "group": "ablation",
       "about": "2 layers, d96",
-      "train_minutes": 0.4
+      "train_minutes": 0.3
     }
   }
 }
