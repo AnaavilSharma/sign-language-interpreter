@@ -5,13 +5,15 @@ Results tables are read from reports/include/results.json (python -m models.eval
 """
 
 import json
+import os
 import sys
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.shared import Pt, RGBColor
+from docx.shared import Inches, Pt, RGBColor
 
 OUT = sys.argv[1]
+FIG = "docs/submission/pipeline.png"
 d = Document()
 st = d.styles["Normal"]
 st.font.name = "Calibri"
@@ -88,8 +90,9 @@ note.runs[0].font.color.rgb = RGBColor(0x59, 0x59, 0x59)
 
 h("1. Problem statement")
 p(
-    "India has millions of deaf and hard-of-hearing people, and very few certified ISL "
-    "interpreters. At a hospital reception or a campus help desk, a deaf person and a hearing "
+    "The 2011 Census counted about 5 million people in India with a hearing disability [23], while "
+    "the national directory of the ISL Research and Training Centre lists only a few hundred ISL "
+    "interpreters [24]. At a hospital reception or a campus help desk, a deaf person and a hearing "
     "staff member usually cannot talk to each other without an interpreter. Existing sign "
     "language recognition research mostly (a) uses video models that need a GPU, (b) works in one "
     "direction only (sign to text), (c) targets ASL or German Sign Language, where data is "
@@ -108,9 +111,10 @@ h("2. Objectives")
 bullets(
     [
         "Recognise isolated ISL signs from a live webcam with at least 90% top-1 accuracy on a "
-        "40-sign help-desk vocabulary, measured on signers not seen in training.",
-        "Reach at least 85% top-1 on INCLUDE and at least 80% on an ASL isolated-sign set, also "
-        "signer-independent.",
+        "help-desk vocabulary drawn from INCLUDE, and measure it on signers not seen in training "
+        "using consented recordings (Section 5).",
+        "Reach at least 85% top-1 on INCLUDE (split by clip, as it has no signer IDs) and at least "
+        "80% on an ASL isolated-sign set split by signer.",
         "Recognise continuous signing as a gloss sequence (word error rate reported) and "
         "fingerspelled names (character error rate reported).",
         "Turn recognised glosses into grammatical English and Hindi sentences without inventing "
@@ -287,10 +291,9 @@ h("6. Baseline models")
 bullets(
     [
         (
-            "B1. Bidirectional GRU on raw landmarks. ",
-            "Two-layer BiGRU over per-frame hand+pose "
-            "coordinates, mean pooling, linear classifier. The standard sequence baseline used in "
-            "pose-based work such as INCLUDE [8].",
+            "B1. Bidirectional GRU. ",
+            "Two-layer BiGRU over the per-frame features, mean pooling, linear "
+            "classifier. The standard sequence baseline used in pose-based work such as INCLUDE [8].",
         ),
         (
             "B2. 1D-CNN + GRU. ",
@@ -300,18 +303,24 @@ bullets(
         ),
         (
             "B3. Plain pose Transformer (SPOTER-style). ",
-            "Transformer encoder with learned absolute "
-            "positions on normalised coordinates only, no velocity features, no hand canonicalisation, "
-            "no ASL pre-training [11].",
+            "Standard Transformer encoder with learned "
+            "absolute positions instead of rotary position encoding [11]; same size as ours, so it "
+            "isolates the effect of the position encoding.",
         ),
     ]
 )
 p(
-    "All baselines use the same splits, augmentation and training budget, and are exported to "
-    "ONNX so latency is compared fairly."
+    "All baselines receive exactly the same 449 input features (Section 7, stage 3), splits, "
+    "augmentation and training budget; only the encoder differs. Latency is compared in PyTorch "
+    "on one CPU thread for every model; the deployed model is additionally timed in int8 ONNX."
 )
 
 h("7. Proposed model architecture")
+if os.path.exists(FIG):  # drawn by docs/submission/draw_pipeline.py
+    d.add_picture(FIG, width=Inches(6.3))
+    d.paragraphs[-1].paragraph_format.keep_with_next = True  # caption stays with the figure
+    cap = p("Figure 1. Both directions of the conversation; only landmarks leave the browser.")
+    cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
 table(
     [
         ["Stage", "Design"],
@@ -373,9 +382,10 @@ table(
     ]
 )
 p(
-    "Training: pre-train the encoder on ASL (Kaggle asl-signs), then fine-tune on ISL with the "
-    "encoder frozen for the first epochs. AdamW, cosine learning rate with warm-up, label "
-    "smoothing 0.1, class-balanced sampling, early stopping on validation signers, and "
+    "Training: the current ISL model is trained from scratch on ISL. Planned (H1): pre-train the "
+    "encoder on ASL (Kaggle asl-signs), then fine-tune on ISL with the encoder frozen for the "
+    "first epochs; the code for this is done and waits for the ASL data. AdamW, cosine learning rate with warm-up, label "
+    "smoothing 0.1, class-balanced sampling, early stopping on the validation split, and "
     "augmentation (rotation, scale, shear, time warp, speed change, frame drop, jitter, mirroring, "
     "random hand/face masking)."
 )
@@ -383,8 +393,8 @@ p(
 h("8. Novelty")
 bullets(
     [
-        "ISL-first, signer-independent evaluation, with a measured study of ASL-to-ISL transfer on "
-        "landmarks (H1) rather than an assumed benefit.",
+        "ISL first, with a planned measured study of ASL-to-ISL transfer on landmarks (H1) rather "
+        "than an assumed benefit, and every result labelled with whether it is signer-independent.",
         "A complete two-way conversation loop (sign to text/speech and speech/text to sign) that "
         "runs on a laptop CPU, not a recognition model in isolation.",
         "Privacy by design: only landmarks are processed and stored; video never leaves the device.",
@@ -410,8 +420,8 @@ table(
         ["Fingerspelling", "Character error rate (CER)"],
         [
             "Sentences",
-            "Faithfulness check: every recognised gloss appears, no invented signs; "
-            "human fluency rating on a small set",
+            "Faithfulness check: every recognised gloss appears, no invented signs (done); "
+            "human fluency rating on a small set (planned)",
         ],
         [
             "System",
@@ -421,11 +431,14 @@ table(
     ]
 )
 p(
-    "Protocol: signer-independent test splits only. Ablations: hands / +pose / +face; with vs "
-    "without ASL pre-training; with vs without augmentation; Transformer vs CNN-GRU vs BiGRU; fp32 "
-    "vs int8; window length. Robustness reported separately for low light, cluttered background, "
-    "left-handed signers and unseen signers. All tables and plots are generated automatically "
-    "from the evaluation runs."
+    "Protocol: test splits are by signer wherever the dataset gives signer IDs; INCLUDE has none, "
+    "so its split is by clip and labelled as not signer-independent, and the signer-independent "
+    "ISL test comes from consented recordings. Done: ablations of face, body, hand "
+    "canonicalisation, augmentation and model size; Transformer vs CNN-GRU vs BiGRU; fp32 vs int8; "
+    "simulated robustness (landmark noise, half frame rate, lost hands, seated framing, "
+    "left-handed signer). Planned: with vs without ASL pre-training (H1); window length; real "
+    "low-light and cluttered-background recordings; unseen signers. All tables are generated "
+    "automatically from the evaluation runs."
 )
 
 h("10. Preliminary results")
@@ -599,6 +612,10 @@ refs = [
     "Lugaresi et al. MediaPipe. arXiv:1906.08172, 2019.",
     "Su et al. RoFormer: Rotary Position Embedding. arXiv:2104.09864, 2021.",
     "Jacob et al. Quantization ... Integer-Arithmetic-Only Inference. CVPR, 2018.",
+    "Office of the Registrar General and Census Commissioner, India. Census of India 2011: "
+    "disabled population by type of disability (table C-20).",
+    "Indian Sign Language Research and Training Centre (ISLRTC). Directory of ISL "
+    "interpreters. islrtc.nic.in.",
 ]
 for i, r in enumerate(refs, 1):
     d.add_paragraph(f"[{i}] {r}")
