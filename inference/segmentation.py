@@ -14,7 +14,9 @@ class SegmenterConfig:
     start_energy: float = 0.025  # motion (shoulder widths per frame) needed to start a sign
     end_energy: float = 0.012  # lower than start: hysteresis
     start_frames: int = 2
-    end_frames: int = 6  # about 200 ms of stillness at 30 FPS ends a sign
+    # 480 ms of stillness at 25 FPS ends a sign. INCLUDE signers hold for 6-8 frames inside
+    # signs (HELLO, HOW ARE YOU), so 6 frames cut most signs in two (tuned on train/val, D30).
+    end_frames: int = 12
     pre_roll: int = 4
     min_len: int = 8
     max_len: int = 90

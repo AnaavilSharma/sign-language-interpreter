@@ -137,3 +137,14 @@ def test_websocket_works_on_a_real_uvicorn_server(tmp_path, model_dir) -> None:
             assert "signing" in json.loads(ws.recv())
     finally:
         server.should_exit = True
+
+
+def test_websocket_resamples_timestamped_frames(client) -> None:
+    with client.websocket_connect("/ws/recognize/syn") as ws:
+        replies = []
+        frames = _frames(60)[::2] + [[None] * (L.N_SEL * 2)] * 10  # a 12.5 FPS browser
+        for i, f in enumerate(frames):
+            ws.send_text(json.dumps({"pts": f, "t": i * 80.0}))
+            replies.append(ws.receive_json())
+        assert any(r["signing"] for r in replies)
+        assert replies[-1]["fps"] == 12

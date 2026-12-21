@@ -195,3 +195,15 @@ the report draws no ranking from them. Robustness tests perturb landmarks, not v
 half frame rate, hands lost in 20% of frames, a signer further away, a left-handed signer
 (mirrored, then canonicalised as in the app). Real lighting and camera tests need recorded data.
 One seed per variant for now; several seeds are a config change once training data is larger.
+
+## D30. Live segmenting: 480 ms of stillness, and a steady 25 FPS
+Streaming the INCLUDE test clips through the live path showed the real loss was in the
+segmenter, not the model: with a 6-frame (240 ms) end-of-sign rule it cut 18 of 27 clips into
+2-4 pieces, because INCLUDE signers hold for 6-8 frames inside signs and hand tracking flickers.
+Only 7 of 27 came out as exactly one correct sign, against 26 of 27 for whole clips.
+Tuned on train and val clips only, `end_frames` is now 12 (480 ms at 25 FPS); on the test clips
+the live path gives exactly one correct sign for 22 of 27 at 25 FPS and 20 of 27 at 12.5 FPS.
+The cost is latency: a word appears about half a second after the hands stop, above the
+300 ms target. The browser now sends timestamps and the server resamples every stream to
+25 FPS (`inference/pipeline.py: Resampler`), since the segmenter and the velocity features
+count frames; the page shows the tracking frame rate and warns below 10 FPS.

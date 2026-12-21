@@ -15,6 +15,7 @@ export function Interpreter({ kiosk = false }: { kiosk?: boolean }) {
   const [lang, setLang] = useState("");
   const [status, setStatus] = useState("Starting camera...");
   const [signing, setSigning] = useState(false);
+  const [fps, setFps] = useState(0);
   const [top3, setTop3] = useState<Top>([]);
   const [words, setWords] = useState<Word[]>([]);
   const [sentence, setSentence] = useState("");
@@ -64,6 +65,7 @@ export function Interpreter({ kiosk = false }: { kiosk?: boolean }) {
         const m = JSON.parse(e.data);
         if (m.error) return;
         setSigning(m.signing);
+        if (m.fps) setFps(m.fps);
         if (m.top3?.length) setTop3(m.top3);
         if (m.word) {
           pending.current.push(m.word);
@@ -76,9 +78,10 @@ export function Interpreter({ kiosk = false }: { kiosk?: boolean }) {
       const loop = () => {
         if (stop) return;
         if (v.readyState >= 2 && ws?.readyState === WebSocket.OPEN) {
-          const f = extract(holistic, v, performance.now());
+          const now = performance.now();
+          const f = extract(holistic, v, now);
           hand.current = hasHand(f);
-          ws.send(JSON.stringify({ pts: f }));
+          ws.send(JSON.stringify({ pts: f, t: now })); // the server resamples to 25 FPS
         }
         if (pending.current.length && performance.now() - lastWord.current > PAUSE_MS) {
           const ws_ = pending.current.splice(0);
@@ -143,6 +146,11 @@ export function Interpreter({ kiosk = false }: { kiosk?: boolean }) {
           <span role="status" className="sr-only">{signing ? "Signing detected" : ""}</span>
           {signing && <span className="absolute right-3 top-3 h-4 w-4 rounded-full bg-red-500" aria-hidden="true" />}
           {status && <p className="absolute inset-x-0 top-0 bg-black/70 p-3 text-amber-300" role="status">{status}</p>}
+          {fps > 0 && (
+            <span className={`absolute left-3 top-3 rounded bg-black/60 px-2 text-xs ${fps < 10 ? "text-amber-300" : "text-neutral-300"}`}>
+              Tracking {fps} FPS{fps < 10 ? ": slow, close other tabs and apps" : ""}
+            </span>
+          )}
           {!status && !hand.current && !signing && (
             <p className="absolute inset-x-0 bottom-0 bg-black/60 p-2 text-sm text-amber-200">Keep both hands and your shoulders in view.</p>
           )}

@@ -10,7 +10,7 @@ Updated at the end of Phase 2, 2026-12-11.
 | CPU-only inference | Done | `inference/pipeline.py` (onnxruntime CPU) |
 | <50 ms model latency per window | Done (M3) | 1.6 ms int8, `docs/MODELS.md`; target-laptop check pending |
 | 25-30 FPS end to end | Partial | FPS shown in demo overlay (`d`); not measured on target laptop |
-| <300 ms end of sign to text | Partial | 6 still frames (~200 ms) + model ms by design, `inference/segmentation.py`; not measured live |
+| <300 ms end of sign to text | Not met (traded for accuracy) | 12 still frames = 480 ms + model ms; 6 frames met the target but split most INCLUDE signs (D30) |
 | Training <2 h on Colab | Partial | smoke run 18 s on M3 CPU; real-data timing pending |
 | ISL first, ASL second | Done (code) | ASL configs, importers and head; no trained model yet |
 | 3rd language = config + head only | Done | add `configs/lang/<x>.yaml` + an experiment config; demo picks it up (`inference/languages.py`, `tests/test_phase2.py`) |

@@ -26,7 +26,7 @@ from data import layout as L
 from data.manifest import Sample, append_samples, read_manifest, save_landmarks
 from data.preprocess import normalize
 from inference.languages import Language, load_languages
-from inference.pipeline import LiveRecognizer, OnnxClassifier
+from inference.pipeline import LiveRecognizer, OnnxClassifier, Resampler
 from inference.reverse import Reverse
 from inference.sentence import SentenceBuilder
 from inference.tts import synthesize
@@ -132,6 +132,8 @@ def create_app(
             await ws.close(code=4404)
             return
         rec = LiveRecognizer(classifiers[lang])
+        resample = Resampler(25.0)  # INCLUDE and the Kaggle ASL data are 25-30 FPS
+        last_t, fps = None, 0.0
         check = from_language_config(_lang_cfg(lang), classifiers[lang].labels)
         try:
             while True:
@@ -142,16 +144,24 @@ def create_app(
                     continue
                 try:
                     raw = to_raw(msg["pts"])
+                    t = float(msg["t"]) if "t" in msg else None
                 except (KeyError, ValueError, TypeError):
                     await ws.send_json({"error": "bad frame"})
                     continue
-                res = rec.push(raw, time.time())
-                out: dict[str, Any] = {"signing": res.signing, "top3": res.top3}
-                if res.accepted:
-                    c = check.check(res.top3)
-                    out["model_ms"] = round(res.model_ms, 2)
-                    out["word"] = c.word if c else None
-                    out["changed"] = bool(c and c.changed)
+                if t is not None and last_t is not None and 0 < t - last_t < 1000:
+                    fps = 0.9 * fps + 0.1 * 1000 / (t - last_t) if fps else 1000 / (t - last_t)
+                last_t = t
+                out: dict[str, Any] = {"signing": rec.segmenter.active, "top3": rec.top3,
+                                       "fps": round(fps)}  # fmt: skip
+                # Without a timestamp, assume the client already sends at the native rate.
+                for frame in resample.push(t, raw) if t is not None else [raw]:
+                    res = rec.push(frame, time.time())
+                    out.update(signing=res.signing, top3=res.top3)
+                    if res.accepted:
+                        c = check.check(res.top3)
+                        out["model_ms"] = round(res.model_ms, 2)
+                        out["word"] = c.word if c else None
+                        out["changed"] = bool(c and c.changed)
                 await ws.send_json(out)
         except WebSocketDisconnect:
             return

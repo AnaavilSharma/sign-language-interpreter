@@ -1,7 +1,7 @@
 import numpy as np
 
 from data import layout as L
-from inference.segmentation import MotionSegmenter, PredictionSmoother
+from inference.segmentation import MotionSegmenter, PredictionSmoother, SegmenterConfig
 
 
 def frame(hand_x: float | None) -> np.ndarray:
@@ -28,11 +28,21 @@ def test_one_sign_between_rests():
 
 
 def test_two_signs_separated_by_stillness():
+    pause = SegmenterConfig().end_frames + 3  # a pause longer than the end-of-sign rule
     a = [frame(0.3 + 0.02 * i) for i in range(20)]
-    hold = [frame(0.3 + 0.02 * 19)] * 10
+    hold = [frame(0.3 + 0.02 * 19)] * pause
     b = [frame(0.7 - 0.02 * i) for i in range(20)]
-    segs = run([frame(None)] * 5 + a + hold + b + [frame(None)] * 10)
+    segs = run([frame(None)] * 5 + a + hold + b + [frame(None)] * pause)
     assert len(segs) == 2
+
+
+def test_short_hold_inside_a_sign_does_not_split_it():
+    # INCLUDE signers hold for 6-8 frames mid-sign (HELLO); that is one sign, not two.
+    a = [frame(0.3 + 0.02 * i) for i in range(15)]
+    hold = [frame(0.3 + 0.02 * 14)] * 8
+    b = [frame(0.58 - 0.02 * i) for i in range(15)]
+    segs = run([frame(None)] * 5 + a + hold + b + [frame(None)] * 20)
+    assert len(segs) == 1
 
 
 def test_tiny_jitter_never_starts_a_sign():

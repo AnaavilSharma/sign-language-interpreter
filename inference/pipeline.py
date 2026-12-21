@@ -37,6 +37,37 @@ class OnnxClassifier:
             self.predict_points(pts)
 
 
+class Resampler:
+    """Turns frames arriving at any rate into a steady stream at the training frame rate.
+
+    The segmenter and the velocity features count frames, so a browser running MediaPipe at
+    12 FPS would otherwise look like signing at double speed.
+    """
+
+    def __init__(self, fps: float = 25.0, max_gap_ms: float = 1000.0) -> None:
+        self.dt, self.max_gap = 1000.0 / fps, max_gap_ms
+        self.prev: tuple[float, np.ndarray] | None = None
+        self.next_t = 0.0
+
+    def push(self, t_ms: float, x: np.ndarray) -> list[np.ndarray]:
+        if self.prev is None or t_ms - self.prev[0] > self.max_gap:  # start, or tab was hidden
+            self.prev, self.next_t = (t_ms, x), t_ms + self.dt
+            return [x]
+        t0, x0 = self.prev
+        if t_ms <= t0:
+            return []
+        out = []
+        while self.next_t <= t_ms:
+            a = (self.next_t - t0) / (t_ms - t0)
+            y = x0 + a * (x - x0)
+            gap = np.isnan(y)  # a point seen on only one side: take the nearer frame's value
+            y[gap] = (x if a >= 0.5 else x0)[gap]
+            out.append(y)
+            self.next_t += self.dt
+        self.prev = (t_ms, x)
+        return out
+
+
 @dataclass
 class FrameResult:
     top3: list[tuple[str, float]] = field(default_factory=list)  # last segment's top 3
