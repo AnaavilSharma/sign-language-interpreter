@@ -63,9 +63,17 @@ para = d.add_paragraph(
     "American Sign Language (ASL) second"
 )
 para.alignment = WD_ALIGN_PARAGRAPH.CENTER
-p(
-    "[Team members, roll numbers]   |   Guide: [name]   |   Course: [course code]   |   December 2026"
-)
+# Names stay out of the public repository: pass a file with one "Name, Reg. no." per line as
+# the second argument (docs/submission/team.txt is git-ignored).
+# A line "Guide: NAME" in that file sets the guide.
+lines = open(sys.argv[2]).read().splitlines() if len(sys.argv) > 2 else []
+guide = next((ln.split(":", 1)[1].strip() for ln in lines if ln.startswith("Guide:")), "[name]")
+team = [ln.split(",") for ln in lines if ln.strip() and not ln.startswith("Guide:")]
+if team:
+    table([["Team member", "Registration number"]] + [[n.strip(), r.strip()] for n, r in team])
+else:
+    p("[Team members, roll numbers]")
+p(f"Guide: {guide}   |   Course: [course code]   |   December 2026")
 note = p(
     "Status markers in this document: (done) = implemented and tested; (in progress); "
     "(planned). All eight build phases are implemented; results are limited by data (Section 10)."
