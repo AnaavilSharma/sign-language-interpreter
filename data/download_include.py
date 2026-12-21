@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -24,6 +25,26 @@ def md5(path: Path) -> str:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def fetch(url: str, dst: Path, size: int, attempts: int = 20, timeout: int = 60) -> None:
+    """Download with a read timeout, retrying and resuming from the bytes already on disk."""
+    for k in range(attempts):
+        have = dst.stat().st_size if dst.exists() else 0
+        if have >= size:
+            return
+        req = urllib.request.Request(url, headers={"Range": f"bytes={have}-"} if have else {})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                resumed = r.status == 206  # 200 means the server ignored Range: start over
+                with open(dst, "ab" if resumed else "wb") as f:
+                    while chunk := r.read(1 << 20):
+                        f.write(chunk)
+        except OSError as e:  # timeouts, dropped connections, HTTP errors
+            print(f"  attempt {k + 1}: {e}; retrying in {min(60, 2**k)} s", flush=True)
+            time.sleep(min(60, 2**k))
+    if not dst.exists() or dst.stat().st_size < size:
+        raise SystemExit(f"could not download {dst.name} after {attempts} attempts")
 
 
 def main() -> None:
@@ -51,10 +72,11 @@ def main() -> None:
         dst = out / "_zips" / f["key"]
         want = f["checksum"].split(":", 1)[1]
         if not (dst.exists() and md5(dst) == want):
-            print("downloading", f["key"])
-            urllib.request.urlretrieve(f["links"]["self"], dst)
+            print("downloading", f["key"], flush=True)
+            fetch(f["links"]["self"], dst, f["size"])
             if md5(dst) != want:
-                raise SystemExit(f"MD5 mismatch for {dst}; delete it and re-run")
+                dst.unlink()  # corrupt: the next run starts this file from scratch
+                raise SystemExit(f"MD5 mismatch for {dst}; deleted it, re-run")
         with zipfile.ZipFile(dst) as z:
             z.extractall(out)
     print("done:", out)
