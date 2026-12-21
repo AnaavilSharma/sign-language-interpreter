@@ -65,15 +65,21 @@ para = d.add_paragraph(
 para.alignment = WD_ALIGN_PARAGRAPH.CENTER
 # Names stay out of the public repository: pass a file with one "Name, Reg. no." per line as
 # the second argument (docs/submission/team.txt is git-ignored).
-# A line "Guide: NAME" in that file sets the guide.
+# Lines "Guide: NAME" and "Course: CODE" in that file set the guide and course.
 lines = open(sys.argv[2]).read().splitlines() if len(sys.argv) > 2 else []
-guide = next((ln.split(":", 1)[1].strip() for ln in lines if ln.startswith("Guide:")), "[name]")
-team = [ln.split(",") for ln in lines if ln.strip() and not ln.startswith("Guide:")]
+
+
+def field(key, default):
+    return next((ln.split(":", 1)[1].strip() for ln in lines if ln.startswith(key)), default)
+
+
+guide, course = field("Guide:", "[name]"), field("Course:", "[course code]")
+team = [ln.split(",") for ln in lines if ln.strip() and ":" not in ln]
 if team:
     table([["Team member", "Registration number"]] + [[n.strip(), r.strip()] for n, r in team])
 else:
     p("[Team members, roll numbers]")
-p(f"Guide: {guide}   |   Course: [course code]   |   December 2026")
+p(f"Guide: {guide}   |   Course: {course}   |   December 2026")
 note = p(
     "Status markers in this document: (done) = implemented and tested; (in progress); "
     "(planned). All eight build phases are implemented; results are limited by data (Section 10)."
