@@ -109,3 +109,31 @@ def test_recording_needs_login_and_consent_and_can_be_deleted(client, tmp_path) 
 def test_feedback(client) -> None:
     fb = {"lang": "syn", "predicted": "a", "correct": "b", "top3": ["a", "b"]}
     assert client.post("/api/feedback", json=fb).json() == {"ok": True}
+
+
+def test_websocket_works_on_a_real_uvicorn_server(tmp_path, model_dir) -> None:
+    """TestClient fakes WebSockets; a real server needs a WebSocket library installed."""
+    import socket
+    import threading
+    import time
+
+    import uvicorn
+    from websockets.sync.client import connect
+
+    app = create_app(str(tmp_path / "t.db"), [Language("syn", "Synthetic", model_dir)],
+                     str(tmp_path / "noweb"), str(tmp_path / "rec"))  # fmt: skip
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config(app, port=port, log_level="error"))
+    threading.Thread(target=server.run, daemon=True).start()
+    for _ in range(100):
+        if server.started:
+            break
+        time.sleep(0.05)
+    try:
+        with connect(f"ws://127.0.0.1:{port}/ws/recognize/syn") as ws:
+            ws.send(json.dumps({"pts": _frames(1)[0]}))
+            assert "signing" in json.loads(ws.recv())
+    finally:
+        server.should_exit = True
