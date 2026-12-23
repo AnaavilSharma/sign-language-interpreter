@@ -42,7 +42,7 @@ ax.text(0.15, 3.6, "Deaf signer  ->  hearing person", fontsize=8.5, weight="bold
 box(0.2, y, "Webcam\n16:9", BROWSER)
 box(2.1, y, "MediaPipe\nHolistic\n73 landmarks", BROWSER)
 box(4.25, y, "Normalise,\nresample 25 FPS,\nsegment", SERVER)
-box(6.15, y, "Transformer\n(int8 ONNX)\nsign = gloss", SERVER)
+box(6.15, y, "4-network model\n(int8 ONNX)\nsign = gloss", SERVER)
 box(8.05, y, "LLM sentence\n+ faithfulness\ncheck, Piper TTS", SERVER, w=1.75)
 for x0, x1 in ((1.8, 2.1), (3.7, 4.25), (5.85, 6.15), (7.75, 8.05)):
     arrow(x0, y + 0.37, x1, y + 0.37)

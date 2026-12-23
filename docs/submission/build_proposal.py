@@ -9,7 +9,8 @@ import os
 import sys
 
 from docx import Document
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK
+from docx.oxml import OxmlElement
 from docx.shared import Inches, Pt, RGBColor
 
 OUT = sys.argv[1]
@@ -46,6 +47,7 @@ def table(rows, widths=None):
     t = d.add_table(rows=len(rows), cols=len(rows[0]))
     t.style = "Light Grid Accent 1"
     for i, r in enumerate(rows):
+        t.rows[i]._tr.get_or_add_trPr().append(OxmlElement("w:cantSplit"))  # no row across pages
         for j, v in enumerate(r):
             cell = t.cell(i, j)
             cell.text = str(v)
@@ -345,7 +347,8 @@ table(
             "4. Shared encoder",
             "Transformer, 4 layers, d_model 192, 4 heads, rotary position "
             "encoding, pre-LayerNorm, masked attention over a 64-frame window; 1.28 M parameters. "
-            "(done)",
+            "The deployed ISL model averages the probabilities of two of these, a BiGRU (B1) and a "
+            "CNN-GRU (B2): 3.8 M parameters in one ONNX file. (done)",
         ],
         [
             "5. Heads (per language, from config)",
@@ -387,7 +390,7 @@ p(
     "first epochs; the code for this is done and waits for the ASL data. AdamW, cosine learning rate with warm-up, label "
     "smoothing 0.1, class-balanced sampling, early stopping on the validation split, and "
     "augmentation (rotation, scale, shear, time warp, speed change, frame drop, jitter, mirroring, "
-    "random hand/face masking)."
+    "random hand/face masking, and trimming the clip ends as the live segmenter does)."
 )
 
 h("8. Novelty")
@@ -437,8 +440,8 @@ p(
     "canonicalisation, augmentation and model size; Transformer vs CNN-GRU vs BiGRU; fp32 vs int8; "
     "simulated robustness (landmark noise, half frame rate, lost hands, seated framing, "
     "left-handed signer). Planned: with vs without ASL pre-training (H1); window length; real "
-    "low-light and cluttered-background recordings; unseen signers. All tables are generated "
-    "automatically from the evaluation runs."
+    "low-light and cluttered-background recordings; unseen signers. The single-network tables are "
+    "generated automatically from the evaluation runs."
 )
 
 h("10. Preliminary results")
@@ -446,11 +449,12 @@ R = json.load(open("reports/include/results.json"))
 V = R["variants"]
 first = V["ours"]["summary"]
 p(
-    f"INCLUDE Greetings, Pronouns, Days and Time: {first['num_classes']} ISL signs; train/val/test "
+    f"Single networks. INCLUDE Greetings, Pronouns, Days and Time: {first['num_classes']} ISL signs; train/val/test "
     f"{first['n']['train']}/{first['n']['val']}/{first['n']['test']} clips; split by clip, NOT "
     "signer-independent; one seed per variant. Brackets are Wilson 95% intervals. All intervals "
     "overlap, so this test set cannot rank the models: the simpler baselines score as well as the "
-    "proposed one, and removing face, body or canonical-hand input shows no measurable loss yet."
+    "proposed one, and removing face, body or canonical-hand input shows no measurable loss yet. "
+    "These runs predate the clip-trimming augmentation."
 )
 
 
@@ -483,6 +487,7 @@ for k, label in (
     )
 table(rows)
 rob = V["ours"]["robustness"]
+d.paragraphs[-1].add_run().add_break(WD_BREAK.PAGE)  # else the next header row is stranded
 names = {
     "clean": "Clean",
     "noise_0.015": "Landmark noise",
@@ -493,23 +498,44 @@ names = {
     "left_handed_signer": "Left-handed signer",
 }
 table(
-    [["Robustness (proposed model)", "Test top-1"]]
+    [["Robustness (one proposed Transformer)", "Test top-1"]]
     + [[names[k], pct(rob[k]["top1"])] for k in names]
 )
 p(
-    "Deployment: int8 ONNX model 1.49 MB, 1.9 ms per window on one CPU thread, no accuracy lost "
-    "to quantisation. Sentence building 0.3-0.9 s and speech 0.45 s per sentence on CPU."
+    "Because no single network wins, the deployed model averages four (two proposed Transformers, "
+    "B1 and B2), trained on clips with trimmed ends. The setup was chosen by 5-fold "
+    "cross-validation on the 563 train and validation clips; the test clips played no part in "
+    "that choice. The test rows use the int8 ONNX models that the app runs, so they can differ by "
+    "a clip or two from the PyTorch results above.",
+    "Deployed model. ",
+)
+table(
+    [
+        ["Measure", "One Transformer (no trimming)", "Deployed (four averaged)"],
+        ["Cross-validation, whole clips (563)", "94.0%", "97.5%"],
+        ["Cross-validation, live path (563)", "88.1%", "91.3%"],
+        ["Test, whole clips (93)", "90 (96.8%)", "92 (98.9%; 95% CI 94.2-99.8%)"],
+        ["Test, live path: exactly one correct sign", "84 (90.3%)", "88 (94.6%)"],
+        ["Test, live path: a wrong word shown", "2", "0"],
+        ["Test, sitting close to the camera (simulated)", "86 (92.5%)", "90 (96.8%)"],
+        ["Size; time per window on one CPU thread", "1.49 MB; 1.9 ms", "6.29 MB; 5.0 ms"],
+    ]
 )
 p(
-    "Streaming the 93 test clips through the live path (segmenter, model, vocabulary check) gives "
-    "exactly the one correct sign for 84 (90.3%). Minute, second and time are the weakest signs. "
-    "Two earlier findings, from the first 9-sign model and its 27 test clips, shaped this path. "
+    "The live path is the motion segmenter, the model and a 0.5 confidence cutoff. Given 300 ASL "
+    "clips of signs it does not know, the deployed model still shows a word for 39 (one "
+    "Transformer: 76). Minute and second are the weakest signs. Heavy landmark noise is a known "
+    "weakness: the robustness table adds it after the dominant hand is chosen, but in the app it can "
+    "also flip that choice (32 of 93 clips), and the deployed model then gets about 80%. Sentence building takes 0.3-0.9 s "
+    "and speech 0.45 s per sentence on CPU."
+)
+p(
+    "Two findings from testing the first 9-sign model live (27 test clips) shaped this path. "
     "(1) The motion segmenter cut most INCLUDE signs in two at mid-sign holds; ending a sign after "
     "480 ms instead of 240 ms (tuned on train/validation only) raised live accuracy from 7/27 to "
     "22/27, at the cost of the 300 ms latency target. (2) INCLUDE signers stand; simulating a "
     "seated laptop user with hands leaving the frame dropped accuracy to 14/27. Augmentation that "
-    "hides the hips and crops the frame bottom raised it to 23/27. On the same 27 clips the "
-    "38-sign model gets 27 as whole clips (9-sign model: 24) and 24 live (9-sign model: 21).",
+    "hides the hips and crops the frame bottom raised it to 23/27.",
     "Live system. ",
 )
 p(
@@ -551,7 +577,6 @@ p(
 )
 
 h("12. Risks and mitigations")
-d.paragraphs[-1].paragraph_format.page_break_before = True  # else only the header row fits
 table(
     [
         ["Risk", "Mitigation"],
@@ -579,7 +604,7 @@ table(
         ],
         [
             "Laptop too slow",
-            "int8 ONNX (1.9 ms measured); stream resampled to 25 FPS, so a slow "
+            "int8 ONNX (5.0 ms measured); stream resampled to 25 FPS, so a slow "
             "browser changes timing less; frame rate shown on screen",
         ],
     ]
@@ -623,6 +648,6 @@ refs = [
     "interpreters. islrtc.nic.in.",
 ]
 for i, r in enumerate(refs, 1):
-    d.add_paragraph(f"[{i}] {r}")
+    d.add_paragraph(f"[{i}] {r}").paragraph_format.space_after = Pt(4)
 
 d.save(OUT)
