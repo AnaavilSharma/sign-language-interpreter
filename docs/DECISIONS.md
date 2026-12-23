@@ -273,3 +273,18 @@ chosen and so hid this; it now disturbs first, as in the app. docs/EVALUATION.md
 trimming and the new rule. There one Transformer scores 92/93, above the ensemble's 91: with one
 seed and 93 clips that is noise, and cross-validation favours the ensemble (97.5% against
 94-96%). Its training minutes come from runs sharing the CPU.
+
+## D35. 57 ISL signs with INCLUDE Places; spare takes are not a sign
+INCLUDE keeps spare takes in `<sign>/Extra/`; the importer read the folder as a sign named "extra"
+(19 clips). `gloss_from_path` now uses the sign's own folder and the manifest was corrected.
+Split 770/135/150, every old clip where it was. Same four-network recipe as D33.
+
+| int8 model, test clips | Whole | Live | Wrong word | Sitting close | Heavy noise |
+|---|---|---|---|---|---|
+| 38 earlier signs, old model | 91/93 | 88/93 | 0 | 90/93 | 89.0 |
+| 38 earlier signs, new model | 92/93 | 87/93 | 1 | 91/93 | 88.8 |
+| 19 Places signs, new model | 56/57 | 53/57 | 0 | 55/57 | 54.8 |
+
+On the old signs' validation clips live went from 79 to 81 of 84. Of 300 ASL clips of unknown
+signs, 17 now produce a word (was 47). `typed:` in configs/lang maps everyday words (shop,
+street, you all) to labels with other names for the reverse channel.

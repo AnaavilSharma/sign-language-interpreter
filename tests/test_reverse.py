@@ -3,6 +3,7 @@ import json
 import numpy as np
 
 from inference.reference import trim
+from inference.reverse import add_typed
 from inference.sign_player import SIZE, compose
 from inference.text_to_gloss import TextToGloss, match
 
@@ -12,6 +13,12 @@ V = {"hello", "how are you", "thank you", "good morning"}
 def test_match_prefers_longest_phrase_and_fingerspells_unknown() -> None:
     assert match("Good morning Ravi, how are you?", V) == ["good morning", "#RAVI", "how are you"]
     assert match("the and is", V) == []
+
+
+def test_everyday_words_show_the_sign_of_a_differently_named_label() -> None:
+    lib = add_typed({"store or shop": np.zeros((2, 73, 2))}, {"shop": "store or shop", "x": "gone"})
+    assert match("the shop near Ravi", set(lib)) == ["shop", "#NEAR", "#RAVI"]
+    assert "x" not in lib
 
 
 def test_llm_may_only_reorder() -> None:

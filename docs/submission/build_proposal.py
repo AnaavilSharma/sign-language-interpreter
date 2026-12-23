@@ -228,8 +228,8 @@ table(
             "263 signs, 4,287 videos, 56.8 GB",
             "Main ISL train/test",
             "CC BY 4.0",
-            "Greetings, Pronouns, Days and Time (38 signs, 656 clips) trained; Places "
-            "ready to train; People downloading; no signer IDs (split by clip)",
+            "Greetings, Pronouns, Days and Time, Places (57 signs, 1,055 clips) trained; "
+            "People downloading; no signer IDs (split by clip)",
         ],
         [
             "Google Kaggle asl-signs",
@@ -237,7 +237,7 @@ table(
             "250 signs, 21 signers, ~94k landmark clips (56 GB)",
             "ASL training and pre-training",
             "Competition rules",
-            "50-sign subset partly downloaded (about 2,500 of ~20,000 clips; rate-limited by Kaggle)",
+            "50-sign subset partly downloaded (about 2,700 of ~20,000 clips; rate-limited by Kaggle)",
         ],
         [
             "Consented recordings (in-app recorder)",
@@ -449,11 +449,11 @@ R = json.load(open("reports/include/results.json"))
 V = R["variants"]
 first = V["ours"]["summary"]
 p(
-    f"Single networks. INCLUDE Greetings, Pronouns, Days and Time: {first['num_classes']} ISL signs; train/val/test "
+    f"Single networks. INCLUDE Greetings, Pronouns, Days and Time, Places: {first['num_classes']} ISL signs; train/val/test "
     f"{first['n']['train']}/{first['n']['val']}/{first['n']['test']} clips; split by clip, NOT "
     "signer-independent; one seed per variant. Brackets are Wilson 95% intervals. All intervals "
     "overlap, so this test set cannot rank the models: the gaps between the proposed network and "
-    "the simpler baselines are one to three clips, and removing face, body or canonical-hand input "
+    "the simpler baselines are at most five clips, and removing face, body or canonical-hand input "
     "shows no measurable loss yet."
 )
 
@@ -503,35 +503,35 @@ table(
 )
 p(
     "Because no single network wins, the deployed model averages four (two proposed Transformers, "
-    "B1 and B2), trained on clips with trimmed ends. The setup was chosen by 5-fold "
-    "cross-validation on the 563 train and validation clips; the test clips played no part in "
-    "that choice. In cross-validation the single networks reach 94-96% and the average 97.5%, so "
-    "it is deployed even though one Transformer happens to get one more test clip right in the "
-    "table above. The first column below is the model the app used before: one Transformer, "
-    "without trimming and with the earlier dominant-hand rule.",
+    "B1 and B2). This recipe was chosen by 5-fold cross-validation on the 563 train and "
+    "validation clips of the first 38 signs, where single networks reached 94-96% and the average "
+    "97.5%; test clips played no part in that choice. The 19 Places signs were then added with "
+    "the same recipe, keeping every earlier clip in its split. Test results of the int8 ONNX "
+    "model that the app runs:",
     "Deployed model. ",
 )
 table(
     [
-        ["Measure", "Previous (one Transformer)", "Deployed (four averaged)"],
-        ["Cross-validation, whole clips (563)", "94.0%", "97.5%"],
-        ["Cross-validation, live path (563)", "88.1%", "90.9%"],
-        ["Test, whole clips (93)", "90 (96.8%)", "91 (97.8%; 95% CI 92.5-99.4%)"],
-        ["Test, live path: exactly one correct sign", "84 (90.3%)", "88 (94.6%)"],
-        ["Test, live path: a wrong word shown", "2", "0"],
-        ["Test, sitting close to the camera (simulated)", "86 (92.5%)", "90 (96.8%)"],
-        ["Test, heavy landmark noise (mean of 5 draws)", "71.2 (76.6%)", "88.8 (95.5%)"],
-        ["Size; time per window on one CPU thread", "1.49 MB; 1.9 ms", "6.29 MB; 5.0 ms"],
+        [
+            "Measure (test clips)",
+            "First 38 signs (93)",
+            "19 Places signs (57)",
+            "All 57 signs (150)",
+        ],
+        ["Whole clips", "92", "56", "148 (98.7%; 95% CI 95.3-99.6%)"],
+        ["Live path: exactly one correct sign", "87", "53", "140 (93.3%)"],
+        ["Live path: a wrong word shown", "1", "0", "1 (0.7%)"],
+        ["Sitting close to the camera (simulated)", "91", "55", "146 (97.3%)"],
+        ["Heavy landmark noise (mean of 5 draws)", "88.8", "54.8", "143.6 (95.7%)"],
     ]
 )
 p(
-    "The live path is the motion segmenter, the model and a 0.5 confidence cutoff. Given 300 ASL "
-    "clips of signs it does not know, the deployed model still shows a word for 47 (previous "
-    "model: 88). Minute and second are the weakest signs. Tracking "
-    "noise used to make the app pick the wrong dominant hand, because jitter counted as motion. The "
-    "hand is now chosen by how far it strays from its usual position, which corrected this without "
-    "retraining. Sentence building takes 0.3-0.9 s "
-    "and speech 0.45 s per sentence on CPU."
+    "The deployed model is 6.3 MB and takes 5.1 ms per window on one CPU thread. The live path is "
+    "the motion segmenter, the model and a 0.5 confidence cutoff. Given 300 ASL clips of signs it "
+    "does not know, it shows a word for 17. Minute, second, house and school are the signs most "
+    "often missed live. Tracking noise used to make the app pick the wrong dominant hand, because "
+    "jitter counted as motion; the hand is now chosen by how far it strays from its usual "
+    "position. Sentence building takes 0.3-0.9 s and speech 0.45 s per sentence on CPU."
 )
 p(
     "Two findings from testing the first 9-sign model live (27 test clips) shaped this path. "
@@ -551,7 +551,7 @@ p(
 h("11. Work plan")
 table(
     [
-        ["Phase", "Content", "Status (23 Dec 2026)"],
+        ["Phase", "Content", "Status (24 Dec 2026)"],
         ["1", "Landmark pipeline, isolated classifier, ONNX int8, live desktop demo", "Done"],
         [
             "2",
@@ -569,13 +569,13 @@ table(
         [
             "7",
             "Evaluation suite, baselines, ablations, robustness, generated report",
-            "Done (38 signs)",
+            "Done (57 signs)",
         ],
         ["8", "Docker Compose, CI, accessibility fixes, documentation, demo script", "Done"],
     ]
 )
 p(
-    "Next: add the INCLUDE Places and People categories and re-evaluate; run H1 once the ASL "
+    "Next: add the INCLUDE People category and re-evaluate; run H1 once the ASL "
     "subset is complete; collect consented recordings from several signers for the first "
     "signer-independent ISL test; formal accessibility audit with deaf users."
 )
@@ -608,7 +608,7 @@ table(
         ],
         [
             "Laptop too slow",
-            "int8 ONNX (5.0 ms measured); stream resampled to 25 FPS, so a slow "
+            "int8 ONNX (5.1 ms measured); stream resampled to 25 FPS, so a slow "
             "browser changes timing less; frame rate shown on screen",
         ],
     ]

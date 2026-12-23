@@ -11,7 +11,7 @@ masked mean pooling. Input: 64 frames x 449 features (73 points x/y, velocity, a
 3 presence flags, 8 hand-to-face and hand-to-hand distances). About 1.3 M parameters.
 
 ## Trained models
-ISL: `artifacts/isl_isolated`, 38 INCLUDE signs, the averaged probabilities of two Transformers, a
+ISL: `artifacts/isl_isolated`, 57 INCLUDE signs, the averaged probabilities of two Transformers, a
 BiGRU and a CNN-GRU in one ONNX file (6.3 MB int8, 5.0 ms per window; D33). Each export writes `artifacts/<head>/card.json` with the data, the
 signer-independent test accuracy (fp32 and int8 ONNX), the int8 drop and CPU latency.
 

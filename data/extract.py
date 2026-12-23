@@ -92,7 +92,9 @@ def extract_video(
 
 
 def gloss_from_path(p: Path) -> str:
-    return re.sub(r"^\d+\.\s*", "", p.parent.name).strip().lower()
+    # INCLUDE keeps spare takes of a sign in "<sign>/Extra/".
+    d = p.parent.parent if p.parent.name.lower() == "extra" else p.parent
+    return re.sub(r"^\d+\.\s*", "", d.name).strip().lower()
 
 
 def _job(args: tuple[Path, Path, str]) -> tuple[str, np.ndarray | str]:

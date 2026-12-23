@@ -5,7 +5,7 @@ Indian Sign Language (ISL) first, American Sign Language (ASL) second. It is not
 it recognises the signs it was trained on, for the languages it has heads for.
 
 **Status: all 8 phases built; models limited by data.** Working end to end: landmarks,
-isolated ISL recognition (38 INCLUDE signs, 97.8% test top-1, 96.8% seated close to the
+isolated ISL recognition (57 INCLUDE signs, 98.7% test top-1, 97.3% seated close to the
 camera, split by clip, not signer-independent), vocabulary check, LLM sentences, speech in and out, reverse channel,
 web app with kiosk, recorder and admin, evaluation suite, Docker Compose. Waiting on data: ASL
 (Kaggle rate limit), more INCLUDE categories, fingerspelling, natural continuous
@@ -134,6 +134,6 @@ uv run python -m models.evaluate_suite --config configs/eval/include_suite.yaml
 
 Trains the main model, three baselines and five ablations on the same split, adds robustness
 tests, and writes [docs/EVALUATION.md](docs/EVALUATION.md) plus `reports/<suite>/results.json`.
-Current numbers are on 38 ISL signs with a by-clip split; read the confidence intervals. They are
+Current numbers are on 57 ISL signs with a by-clip split; read the confidence intervals. They are
 for single networks; the deployed model averages four
-(`configs/experiment/include_ensemble.yaml`, D33, D34).
+(`configs/experiment/include_ensemble.yaml`, D33-D35).

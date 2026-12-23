@@ -75,3 +75,13 @@ phrases:
 # Label -> words to speak, where they differ.
 spoken:
   you (plural): you all
+  street or road: street
+  store or shop: shop
+# Words a hearing person types or says -> label of the sign to show, where they differ.
+typed:
+  you all: you (plural)
+  street: street or road
+  road: street or road
+  shop: store or shop
+  store: store or shop
+  station: train station

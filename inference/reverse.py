@@ -32,10 +32,17 @@ def refresh(lang: str) -> None:
             build(src, str(card.parent), str(index.parent))
 
 
+def add_typed(library: dict[str, np.ndarray], typed: dict[str, str]) -> dict[str, np.ndarray]:
+    """Everyday words (configs/lang `typed:`) that show the sign of a differently named label."""
+    return library | {w: library[g] for w, g in typed.items() if g in library}
+
+
 class Reverse:
     def __init__(self, lang: str = "isl", use_llm: bool = True) -> None:
         refresh(lang)
-        self.library = load(f"assets/reference/{lang}")
+        cfg_path = Path(f"configs/lang/{lang}.yaml")
+        cfg = yaml.safe_load(cfg_path.read_text()) if cfg_path.exists() else {}
+        self.library = add_typed(load(f"assets/reference/{lang}"), cfg.get("typed") or {})
         self.letters = load(f"assets/reference/{lang}/letters")
         self.t2g = TextToGloss(set(self.library), use_llm=use_llm)
 
