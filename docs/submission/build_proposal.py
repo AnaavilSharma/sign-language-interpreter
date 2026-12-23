@@ -226,8 +226,8 @@ table(
             "263 signs, 4,287 videos, 56.8 GB",
             "Main ISL train/test",
             "CC BY 4.0",
-            "Greetings (9 signs, 190 clips) trained; Pronouns "
-            "extracted; 3 more categories downloading; no signer IDs (split by clip)",
+            "Greetings, Pronouns, Days and Time (38 signs, 656 clips) trained; Places partly "
+            "downloaded; no signer IDs (split by clip)",
         ],
         [
             "Google Kaggle asl-signs",
@@ -235,7 +235,7 @@ table(
             "250 signs, 21 signers, ~94k landmark clips (56 GB)",
             "ASL training and pre-training",
             "Competition rules",
-            "50-sign subset downloading " "(rate-limited by Kaggle)",
+            "50-sign subset partly downloaded (1,450 of ~20,000 clips; rate-limited by Kaggle)",
         ],
         [
             "Consented recordings (in-app recorder)",
@@ -446,10 +446,11 @@ R = json.load(open("reports/include/results.json"))
 V = R["variants"]
 first = V["ours"]["summary"]
 p(
-    f"INCLUDE Greetings, {first['num_classes']} ISL signs; train/val/test "
+    f"INCLUDE Greetings, Pronouns, Days and Time: {first['num_classes']} ISL signs; train/val/test "
     f"{first['n']['train']}/{first['n']['val']}/{first['n']['test']} clips; split by clip, NOT "
-    "signer-independent; one seed per variant. Brackets are Wilson 95% intervals: with 27 test "
-    "clips, overlapping intervals mean the variants cannot yet be told apart."
+    "signer-independent; one seed per variant. Brackets are Wilson 95% intervals. All intervals "
+    "overlap, so this test set cannot rank the models: the simpler baselines score as well as the "
+    "proposed one, and removing face, body or canonical-hand input shows no measurable loss yet."
 )
 
 
@@ -496,16 +497,19 @@ table(
     + [[names[k], pct(rob[k]["top1"])] for k in names]
 )
 p(
-    "Deployment: int8 ONNX model 1.48 MB, 1.5 ms per window on one CPU thread, no accuracy lost "
+    "Deployment: int8 ONNX model 1.49 MB, 1.9 ms per window on one CPU thread, no accuracy lost "
     "to quantisation. Sentence building 0.3-0.9 s and speech 0.45 s per sentence on CPU."
 )
 p(
-    "Two findings came from testing the live system rather than whole clips. (1) The motion "
-    "segmenter cut most INCLUDE signs in two at mid-sign holds; ending a sign after 480 ms instead "
-    "of 240 ms (tuned on train/validation only) raised live accuracy on the test clips from 7/27 "
-    "to 22/27, at the cost of the 300 ms latency target. (2) INCLUDE signers stand; a seated "
-    "laptop user with hands leaving the frame dropped accuracy to 14/27. Augmentation that hides "
-    "the hips and crops the frame bottom raised it to 23/27, with standing accuracy 24/27.",
+    "Streaming the 93 test clips through the live path (segmenter, model, vocabulary check) gives "
+    "exactly the one correct sign for 84 (90.3%). Minute, second and time are the weakest signs. "
+    "Two earlier findings, from the first 9-sign model and its 27 test clips, shaped this path. "
+    "(1) The motion segmenter cut most INCLUDE signs in two at mid-sign holds; ending a sign after "
+    "480 ms instead of 240 ms (tuned on train/validation only) raised live accuracy from 7/27 to "
+    "22/27, at the cost of the 300 ms latency target. (2) INCLUDE signers stand; simulating a "
+    "seated laptop user with hands leaving the frame dropped accuracy to 14/27. Augmentation that "
+    "hides the hips and crops the frame bottom raised it to 23/27. On the same 27 clips the "
+    "38-sign model gets 27 as whole clips (9-sign model: 24) and 24 live (9-sign model: 21).",
     "Live system. ",
 )
 p(
@@ -517,12 +521,12 @@ p(
 h("11. Work plan")
 table(
     [
-        ["Phase", "Content", "Status (21 Dec 2026)"],
+        ["Phase", "Content", "Status (23 Dec 2026)"],
         ["1", "Landmark pipeline, isolated classifier, ONNX int8, live desktop demo", "Done"],
         [
             "2",
             "ASL import, ASL pre-training then ISL fine-tuning, language selector",
-            "Done (code); " "ASL data downloading",
+            "Done (code); ASL data partly downloaded",
         ],
         ["3", "Fingerspelling heads (ASL, ISL)", "Done (code); no training data yet"],
         [
@@ -535,18 +539,19 @@ table(
         [
             "7",
             "Evaluation suite, baselines, ablations, robustness, generated report",
-            "Done (9 signs)",
+            "Done (38 signs)",
         ],
         ["8", "Docker Compose, CI, accessibility fixes, documentation, demo script", "Done"],
     ]
 )
 p(
-    "Next: retrain and re-evaluate on all five downloaded INCLUDE categories; run H1 once the ASL "
+    "Next: add the INCLUDE Places and People categories and re-evaluate; run H1 once the ASL "
     "subset is complete; collect consented recordings from several signers for the first "
     "signer-independent ISL test; formal accessibility audit with deaf users."
 )
 
 h("12. Risks and mitigations")
+d.paragraphs[-1].paragraph_format.page_break_before = True  # else only the header row fits
 table(
     [
         ["Risk", "Mitigation"],
@@ -574,7 +579,7 @@ table(
         ],
         [
             "Laptop too slow",
-            "int8 ONNX (1.5 ms measured); stream resampled to 25 FPS, so a slow "
+            "int8 ONNX (1.9 ms measured); stream resampled to 25 FPS, so a slow "
             "browser changes timing less; frame rate shown on screen",
         ],
     ]
