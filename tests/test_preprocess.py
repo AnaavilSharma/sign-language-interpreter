@@ -7,6 +7,7 @@ from data.preprocess import (
     build_features,
     canonicalize,
     fit_length,
+    is_left_dominant,
     mirror,
     normalize,
     preprocess,
@@ -45,6 +46,16 @@ def test_left_handed_signer_is_mirrored_to_canonical():
     fr, _ = build_features(normalize(r))
     fl, _ = build_features(normalize(l_))
     assert np.allclose(fr, fl, atol=1e-3)
+
+
+def test_jitter_on_a_resting_hand_does_not_make_it_dominant():
+    t = np.linspace(0, 1, 60)
+    pts = np.full((60, L.N_SEL, 2), 0.5, np.float32)
+    pts[:, L.SL_RH, 1] -= 0.2 * np.sin(np.pi * t)[:, None]  # right hand rises once and returns
+    rng = np.random.default_rng(0)
+    pts[:, L.SL_LH] += rng.normal(0, 0.015, (60, 1, 2))  # left hand rests, tracked badly
+    assert not is_left_dominant(pts)
+    assert is_left_dominant(mirror(pts))
 
 
 def test_mirror_twice_is_identity():

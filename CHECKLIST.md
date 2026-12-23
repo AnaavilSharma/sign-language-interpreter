@@ -22,7 +22,7 @@ Updated at the end of Phase 2, 2026-12-11.
 ## 3. Functional requirements
 | # | Requirement | Status | Where / note |
 |---|---|---|---|
-| 1 | Isolated ISL recognition, live, top 3 + confidence | Done (38 signs) | desktop demo and web app; INCLUDE Greetings, Pronouns, Days and Time: 98.9% test top-1 by clip, 96.8% seated close (D33) |
+| 1 | Isolated ISL recognition, live, top 3 + confidence | Done (38 signs) | desktop demo and web app; INCLUDE Greetings, Pronouns, Days and Time: 97.8% test top-1 by clip, 96.8% seated close (D33, D34) |
 | 1 | Isolated ASL | Waiting on data | `configs/experiment/asl_isolated.yaml`, `data/import_kaggle_asl.py` |
 | 2 | Continuous signing, CTC, auto boundaries | Partial | CTC head + stitched-sequence training + WER (`models/train_ctc.py`, D25); not yet in the live demo; no real continuous data |
 | 3 | Gloss to English/Hindi sentence | Partial | English done and checked (`inference/sentence.py`, D23); Hindi display-only, unreliable |

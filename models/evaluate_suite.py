@@ -93,8 +93,7 @@ def perturbations(seed: int = 0) -> dict[str, Perturb]:
         "further_away_x0.6": scale(0.6),
         "hips_hidden": hips_hidden,
         "sitting_close": sitting_close,
-        # A left-handed signer, through the same canonicalisation the app uses.
-        "left_handed_signer": lambda p: canonicalize(mirror(p)),
+        "left_handed_signer": mirror,
     }
 
 
@@ -167,7 +166,8 @@ def evaluate_run(run: Path, base: dict[str, Any], robust: bool) -> dict[str, Any
     if robust:
         out["robustness"] = {}
         for name, f in perturbations().items():
-            ds.perturb = f
+            # The app picks the dominant hand from the disturbed points, so do that here too.
+            ds.perturb = (lambda p, f=f: canonicalize(f(p))) if cfg.get("canonicalize", True) else f
             out["robustness"][name] = scores(*predict(model, ds, ck["head"]), n_cls)
         ds.perturb = None
     return out

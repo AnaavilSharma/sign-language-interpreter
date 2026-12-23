@@ -32,10 +32,11 @@ def mirror(pts: np.ndarray, centre_x: float = 0.5) -> np.ndarray:
 
 
 def _hand_score(hand: np.ndarray) -> float:
-    present = ~np.isnan(hand[:, L.WRIST, 0])
-    wrist = hand[present, L.WRIST]
-    motion = float(np.abs(np.diff(wrist, axis=0)).sum()) if len(wrist) > 1 else 0.0
-    return motion + 0.01 * float(present.sum())
+    """How far the hand strays from its usual place, summed over frames. Frame-to-frame path
+    length counted tracking jitter as motion, so a resting hand could win (D34)."""
+    centre = hand[~np.isnan(hand[:, L.WRIST, 0])].mean(1)
+    motion = float(np.abs(centre - np.median(centre, 0)).sum()) if len(centre) else 0.0
+    return motion + 0.01 * len(centre)
 
 
 def is_left_dominant(pts: np.ndarray) -> bool:

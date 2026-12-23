@@ -29,7 +29,7 @@ that touch a missing frame are 0, and frames with no hands are dropped from isol
 and masked out of attention. So the model is always told when data is missing.
 
 ## D6. Dominant-hand canonicalisation by motion
-Per clip (or live segment) the hand with more wrist motion is the dominant hand; if that is
+Per clip (or live segment) the hand that moves more (measure changed in D34) is the dominant hand; if that is
 the left slot, the clip is mirrored and left/right parts swapped. This handles left-handed
 signers with no user setting. Risk: two-handed symmetric signs can flip; the 10% mirror
 augmentation teaches the model to cope. A manual handedness setting is planned for the UI.
@@ -250,4 +250,26 @@ A lower confidence threshold (0.35) raised live cross-validation to 93.4%, but o
 signs the model does not know it produced a word for 115, against 39 at 0.5 (old model: 76). A
 help desk is worse off with invented words than with a repeat, so the threshold stays 0.5.
 Still by clip, not signer-independent. docs/EVALUATION.md compares single networks trained before
-the trimming was added.
+the trimming was added. (Rebuilt in D34.)
+
+## D34. Pick the dominant hand by spread, not path length
+The dominant hand was the one with the longer frame-to-frame wrist path. Tracking jitter adds to
+that path every frame, so a resting hand could win and the whole clip was mirrored wrongly: heavy
+noise flipped 205 of 563 train+val clips. The score is now the hand centre's summed distance from
+its median position. Heavy point noise then flips 0 clips, whole-hand jitter 8 (was 219).
+
+Cross-validation, 563 train+val clips, four-network ensemble:
+
+| Models / rule | Clean | Live | Wrong word | Point noise | Whole-hand jitter |
+|---|---|---|---|---|---|
+| D33 models, old rule | 97.5% | 91.3% | 3.0% | 80.3% | 73.5% |
+| **D33 models, new rule (deployed)** | 97.5% | 90.9% | 3.2% | 95.0% | 89.5% |
+| Retrained, new rule | 97.5% | 90.2% | 3.2% | 94.5% | 89.7% |
+
+Retraining gained nothing, so the deployed weights stay. On the 93 test clips: clean 91 (was 92;
+"second" is lost, and the live path already rejected it), live 88 (same), wrong word 0 (same),
+point noise 88.8 (was 74.2, mean of 5 draws). `evaluate_suite` applied noise after the hand was
+chosen and so hid this; it now disturbs first, as in the app. docs/EVALUATION.md was rebuilt with
+trimming and the new rule. There one Transformer scores 92/93, above the ensemble's 91: with one
+seed and 93 clips that is noise, and cross-validation favours the ensemble (97.5% against
+94-96%). Its training minutes come from runs sharing the CPU.
