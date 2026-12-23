@@ -273,12 +273,21 @@ def train(cfg: dict[str, Any], runs_dir: str | Path = "runs") -> Path:
     return run
 
 
+def members(cfg: dict[str, Any]) -> list[dict[str, Any]]:
+    """An ensemble config lists `members:`, each a set of overrides; a plain config is one run."""
+    base = {k: v for k, v in cfg.items() if k != "members"}
+    return [
+        {**base, **m, "name": f"{cfg['name']}_{i}"} for i, m in enumerate(cfg.get("members", []))
+    ] or [base]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
     ap.add_argument("--runs-dir", default="runs")
     a = ap.parse_args()
-    print("run:", train(yaml.safe_load(Path(a.config).read_text()), a.runs_dir))
+    for cfg in members(yaml.safe_load(Path(a.config).read_text())):
+        print("run:", train(cfg, a.runs_dir))
 
 
 if __name__ == "__main__":

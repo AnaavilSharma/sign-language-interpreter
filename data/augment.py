@@ -21,6 +21,9 @@ class AugmentConfig:
     speed: tuple[float, float] = (0.8, 1.25)
     time_warp: float = 0.2
     drop_frame_p: float = 0.1
+    # The live segmenter cuts signs a little early or late; whole clips never show that (D33).
+    trim_p: float = 0.5
+    trim_max: float = 0.2  # most of the clip cut from each end
     jitter_std: float = 0.003
     mask_hand_p: float = 0.1
     mask_face_p: float = 0.15
@@ -39,7 +42,7 @@ class Augmenter:
 
     def __call__(self, pts: np.ndarray) -> np.ndarray:
         c, r = self.cfg, self.rng
-        pts = self._time(pts)
+        pts = self._time(self._trim(pts))
         pts = self._seated(pts)
         # Spatial: rotation, scale, shear, translation about the visible-points centre.
         centre = np.nanmean(pts.reshape(-1, 2), axis=0)
@@ -77,6 +80,11 @@ class Augmenter:
                     pts[out, hand] = np.nan
                 pts[pts[..., 1] > edge] = np.nan
         return pts
+
+    def _trim(self, pts: np.ndarray) -> np.ndarray:
+        c, r, n = self.cfg, self.rng, len(pts)
+        a, b = (int(r.uniform(0, c.trim_max) * n) for _ in range(2))
+        return pts[a : n - b] if r.random() < c.trim_p and n - a - b >= 8 else pts
 
     def _time(self, pts: np.ndarray) -> np.ndarray:
         c, r = self.cfg, self.rng

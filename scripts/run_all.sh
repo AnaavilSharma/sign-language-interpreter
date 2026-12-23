@@ -2,8 +2,8 @@
 # Whole data -> model pipeline, one command, safe to re-run (every step resumes or skips):
 #   1. ISL: INCLUDE videos (CC BY 4.0) -> landmarks -> split           (scripts/get_include.sh)
 #   2. ASL: Kaggle asl-signs subset -> split -> train -> export        (needs Kaggle access)
-#   3. ISL: train from scratch AND from the ASL encoder; export the one with the better
-#      validation accuracy to artifacts/isl_isolated (the test set is never used to choose).
+#   3. ISL: train the four-network ensemble and export it to artifacts/isl_isolated; with ASL
+#      data, also compare one network from scratch and from the ASL encoder (H1).
 # Usage: scripts/run_all.sh            env: INCLUDE_CATS="Greetings People"  SIGNS=50  SKIP_ASL=1
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -34,15 +34,14 @@ if [ "${SKIP_ASL:-0}" != 1 ]; then
 fi
 
 echo "### 3. ISL models"
-RUN_A=$(train configs/experiment/include_scratch.yaml)
-BEST=$RUN_A
+RUNS=$(train configs/experiment/include_ensemble.yaml)
 if [ -f artifacts/asl_isolated/best.pt ]; then
+  RUN_A=$(train configs/experiment/include_scratch.yaml)
   RUN_B=$(train configs/experiment/include_isolated.yaml)
   A=$(best_val "$RUN_A"); B=$(best_val "$RUN_B")
   echo "ISL val top-1: scratch $A, ASL-pretrained $B"
-  $PY -c "import sys; sys.exit(0 if float(sys.argv[2]) > float(sys.argv[1]) else 1)" "$A" "$B" && BEST=$RUN_B
 fi
-$PY -m models.export --run "$BEST" --out artifacts/isl_isolated
+$PY -m models.export --run $RUNS --out artifacts/isl_isolated
 echo "### 4. Continuous ISL (CTC on stitched clips)"
 $PY -m models.train_ctc --config configs/experiment/isl_continuous.yaml
-echo "### done. ISL model: $BEST -> artifacts/isl_isolated. Live demo: scripts/demo.sh"
+echo "### done. ISL model: ensemble -> artifacts/isl_isolated. Live demo: scripts/demo.sh"

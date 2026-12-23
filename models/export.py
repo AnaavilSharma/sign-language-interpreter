@@ -1,6 +1,7 @@
 """Export a trained head to ONNX, quantise to int8, and check accuracy and CPU latency.
 
-Usage: python -m models.export --run runs/<run> [--out artifacts/<language>/<head>]
+Usage: python -m models.export --run runs/<run> [runs/<run> ...] [--out artifacts/<language>/<head>]
+Several runs become one ONNX model that averages their probabilities.
 Writes model.onnx, model.int8.onnx, best.pt, labels.json and card.json. Exits 1 if int8 loses
 more than 1 point of top-1 accuracy on the test split.
 """
@@ -60,8 +61,23 @@ def session(path: Path, threads: int = 1) -> ort.InferenceSession:
     return ort.InferenceSession(str(path), so, providers=["CPUExecutionProvider"])
 
 
-def export(run: Path, out: Path | None = None) -> dict:
+class Average(torch.nn.Module):
+    def __init__(self, models: list[torch.nn.Module]) -> None:
+        super().__init__()
+        self.models = torch.nn.ModuleList(models)
+
+    def forward(self, x: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+        return torch.stack([m(x, mask) for m in self.models]).mean(0)
+
+
+def export(run: Path, out: Path | None = None, more: list[Path] | None = None) -> dict:
     model, ck = load_checkpoint(run / "best.pt")
+    models: list[torch.nn.Module] = [ExportWrapper(model, ck["head"])]
+    for r in more or []:
+        other, ck2 = load_checkpoint(r / "best.pt")
+        if (ck2["labels"], ck2["max_len"]) != (ck["labels"], ck["max_len"]):
+            raise ValueError(f"{r} has different labels or window length from {run}")
+        models.append(ExportWrapper(other, ck2["head"]))
     cfg = yaml.safe_load((run / "config.yaml").read_text())
     head, max_len = ck["head"], ck["max_len"]
     in_dim = ck["model_config"]["encoder"]["in_dim"]
@@ -72,7 +88,7 @@ def export(run: Path, out: Path | None = None) -> dict:
     x = torch.zeros(1, max_len, in_dim)
     m = torch.ones(1, max_len, dtype=torch.bool)
     torch.onnx.export(
-        ExportWrapper(model, head),
+        Average(models).eval() if more else models[0],
         (x, m),
         str(fp32),
         input_names=["x", "mask"],
@@ -95,6 +111,7 @@ def export(run: Path, out: Path | None = None) -> dict:
         "max_len": max_len,
         "in_dim": in_dim,
         "train_run": str(run),
+        "ensemble_with": [str(r) for r in more or []],
         "summary": json.loads((run / "summary.json").read_text()),
         "test_top1_fp32_onnx": acc32,
         "test_top1_int8_onnx": acc8,
@@ -112,10 +129,10 @@ def export(run: Path, out: Path | None = None) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", required=True)
+    ap.add_argument("--run", required=True, nargs="+", type=Path)
     ap.add_argument("--out")
     a = ap.parse_args()
-    card = export(Path(a.run), Path(a.out) if a.out else None)
+    card = export(a.run[0], Path(a.out) if a.out else None, a.run[1:])
     print(json.dumps({k: v for k, v in card.items() if k != "summary"}, indent=2))
     if card["int8_drop_points"] > 1.0:
         raise SystemExit(

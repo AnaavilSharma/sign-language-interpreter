@@ -3,4 +3,4 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 RUN=$(uv run python -m models.train --config "$1" | tee /dev/stderr | sed -n 's/^run: //p')
-uv run python -m models.export --run "$RUN"
+uv run python -m models.export --run $RUN  # several runs for an ensemble config

@@ -1,0 +1,23 @@
+# The deployed ISL model: four networks whose probabilities are averaged (D33).
+# train.py trains each member; pass all the runs to models.export --run.
+name: include_ensemble
+seed: 42
+manifest: cache/landmarks/include/manifest.csv
+split: data/splits/include.json
+model: configs/model/transformer.yaml
+head: isl_include
+max_len: 64
+batch_size: 32
+epochs: 80
+lr: 1.0e-3
+weight_decay: 0.05
+warmup_epochs: 3
+label_smoothing: 0.1
+patience: 25
+augment: true
+num_workers: 2
+members:
+  - {}
+  - {seed: 7}
+  - {encoder: {kind: bigru}}
+  - {encoder: {kind: cnn_gru}}

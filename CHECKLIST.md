@@ -8,7 +8,7 @@ Updated at the end of Phase 2, 2026-12-11.
 | Requirement | Status | Where / note |
 |---|---|---|
 | CPU-only inference | Done | `inference/pipeline.py` (onnxruntime CPU) |
-| <50 ms model latency per window | Done (M3) | 1.6 ms int8, `docs/MODELS.md`; target-laptop check pending |
+| <50 ms model latency per window | Done (M3) | 5.0 ms int8 (four-network ensemble, D33), `docs/MODELS.md`; target-laptop check pending |
 | 25-30 FPS end to end | Partial | FPS shown in demo overlay (`d`); not measured on target laptop |
 | <300 ms end of sign to text | Not met (traded for accuracy) | 12 still frames = 480 ms + model ms; 6 frames met the target but split most INCLUDE signs (D30) |
 | Training <2 h on Colab | Partial | smoke run 18 s on M3 CPU; real-data timing pending |
@@ -22,7 +22,7 @@ Updated at the end of Phase 2, 2026-12-11.
 ## 3. Functional requirements
 | # | Requirement | Status | Where / note |
 |---|---|---|---|
-| 1 | Isolated ISL recognition, live, top 3 + confidence | Done (38 signs) | desktop demo and web app; INCLUDE Greetings, Pronouns, Days and Time: 95.7% test top-1 by clip, 93.5% seated close (D32) |
+| 1 | Isolated ISL recognition, live, top 3 + confidence | Done (38 signs) | desktop demo and web app; INCLUDE Greetings, Pronouns, Days and Time: 98.9% test top-1 by clip, 96.8% seated close (D33) |
 | 1 | Isolated ASL | Waiting on data | `configs/experiment/asl_isolated.yaml`, `data/import_kaggle_asl.py` |
 | 2 | Continuous signing, CTC, auto boundaries | Partial | CTC head + stitched-sequence training + WER (`models/train_ctc.py`, D25); not yet in the live demo; no real continuous data |
 | 3 | Gloss to English/Hindi sentence | Partial | English done and checked (`inference/sentence.py`, D23); Hindi display-only, unreliable |

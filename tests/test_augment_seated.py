@@ -22,6 +22,18 @@ def test_seated_view_hides_hips_and_low_hands_only() -> None:
     assert not np.isnan(out[:, L.P_LSHOULDER]).any()
 
 
+def test_trim_cuts_only_the_ends_and_keeps_short_clips() -> None:
+    aug = Augmenter(AugmentConfig(trim_p=1.0, trim_max=0.2), seed=0)
+    p = np.arange(50, dtype=np.float32)[:, None, None] * np.ones((1, L.N_SEL, 2), np.float32)
+    lengths = set()
+    for _ in range(20):
+        q = aug._trim(p)[:, 0, 0]
+        assert np.array_equal(q, np.arange(q[0], q[-1] + 1)) and len(q) >= 30
+        lengths.add(len(q))
+    assert len(lengths) > 1
+    assert len(aug._trim(p[:8])) == 8
+
+
 def test_seated_view_off_leaves_points_alone() -> None:
     cfg = AugmentConfig(hide_hips_p=0.0, crop_bottom_p=0.0)
     p = body()

@@ -1,6 +1,7 @@
 """Synthetic landmark data -> train -> ONNX export -> live pipeline over a continuous stream."""
 
 import json
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -55,6 +56,19 @@ def test_full_pipeline(tmp_path: Path) -> None:
         None, {"x": x.numpy(), "mask": m.numpy()}
     )[0]
     assert np.allclose(ref, got, atol=1e-4)
+
+    # Two runs export as one model that averages their probabilities.
+    shutil.copytree(run, tmp_path / "run2")
+    ck["state_dict"] = {k: v * 0.9 for k, v in ck["state_dict"].items()}
+    torch.save(ck, tmp_path / "run2/best.pt")
+    other, _ = load_checkpoint(tmp_path / "run2/best.pt")
+    ref2 = other(x, m, "syn").softmax(-1).detach().numpy()
+    assert not np.allclose(ref, ref2, atol=1e-3)
+    export(run, tmp_path / "art2", [tmp_path / "run2"])
+    avg = ort.InferenceSession(str(tmp_path / "art2/model.onnx")).run(
+        None, {"x": x.numpy(), "mask": m.numpy()}
+    )[0]
+    assert np.allclose((ref + ref2) / 2, avg, atol=1e-4)
 
     # Continuous stream from an unseen signer: 3 signs with rests between.
     rng = np.random.default_rng(1)

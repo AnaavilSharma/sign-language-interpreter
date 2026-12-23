@@ -230,3 +230,24 @@ Test top-1 95.7% (89/93). On the original 27 Greetings test clips the new model 
 same script. All 93 clips through the live path: 84 exactly right. Deployed. This is still by clip,
 not signer-independent. The BiGRU, CNN-GRU and plain Transformer baselines score 96.8-97.8%, inside the
 interval, so the test set still does not rank the encoders.
+
+## D33. Deploy four averaged networks, trained on trimmed clips
+Chosen by 5-fold cross-validation on the 563 train and val clips; the test clips played no part.
+Live = exactly one correct sign through the segmenter, at confidence 0.5.
+
+| Setup | Whole clips | Live | Live, a wrong word shown |
+|---|---|---|---|
+| One Transformer (D32) | 94.0% | 88.1% | 6.0% |
+| Same, training clips trimmed 0-20% at each end | 95.2% | 88.8% | 4.6% |
+| Two Transformers + BiGRU + CNN-GRU averaged, trimmed | 97.5% | 91.3% | 3.0% |
+
+Trimming imitates the live segmenter, which cuts signs early or late. On the 93 test clips (int8,
+same script): whole 92 (was 90), live 88 (was 84), a wrong word 0 (was 2), sitting close 90 (was
+86). The whole-clip intervals overlap; the cross-validation is the stronger evidence. Cost: 6.3 MB
+and 5.0 ms per window instead of 1.5 MB and 1.9 ms, far under the 50 ms target.
+
+A lower confidence threshold (0.35) raised live cross-validation to 93.4%, but on 300 ASL clips of
+signs the model does not know it produced a word for 115, against 39 at 0.5 (old model: 76). A
+help desk is worse off with invented words than with a repeat, so the threshold stays 0.5.
+Still by clip, not signer-independent. docs/EVALUATION.md compares single networks trained before
+the trimming was added.
