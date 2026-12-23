@@ -288,3 +288,18 @@ Split 770/135/150, every old clip where it was. Same four-network recipe as D33.
 On the old signs' validation clips live went from 79 to 81 of 84. Of 300 ASL clips of unknown
 signs, 17 now produce a word (was 47). `typed:` in configs/lang maps everyday words (shop,
 street, you all) to labels with other names for the reverse channel.
+
+## D36. 83 ISL signs with INCLUDE People
+Split 1140/200/228, every old clip where it was. Same four-network recipe (D33).
+
+| int8 model, test clips | Whole | Live | Wrong word | Sitting close | Heavy noise |
+|---|---|---|---|---|---|
+| 57 earlier signs, old model | 148/150 | 140/150 | 1 | 146/150 | 143.6 |
+| 57 earlier signs, new model | 146/150 | 141/150 | 1 | 146/150 | 143.8 |
+| 26 People signs, new model | 74/78 | 71/78 | 2 | 73/78 | 70.8 |
+
+On the old signs' validation clips whole went 133 -> 135 and live 130 -> 131 of 135, so over both
+sets the old signs are unchanged (281 of 285 whole). Unknown ASL signs that produce a word: 11 of
+300 (was 17). The app path gives 220/228 whole; `card.json` says 219, from float16 rounding in the
+training loader. A single CNN-GRU gets 222/228 on test (97.4%, 94.4-98.8); the ensemble stays
+because the recipe was chosen by cross-validation, not by test score.

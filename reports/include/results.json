@@ -3,45 +3,45 @@
   "base": "configs/experiment/include_scratch.yaml",
   "variants": {
     "ours": {
-      "run": "runs/20261223-233937_include_ours",
+      "run": "runs/20261224-004421_include_ours",
       "test": {
-        "n": 150,
-        "top1": 0.96,
+        "n": 228,
+        "top1": 0.9385964912280702,
         "top1_ci95": [
-          0.915,
-          0.982
+          0.9,
+          0.963
         ],
         "top5": 1.0,
-        "macro_f1": 0.9574352548036759
+        "macro_f1": 0.9328456683878371
       },
-      "params": 1286265,
-      "latency_ms_1thread": 0.96,
+      "params": 1291283,
+      "latency_ms_1thread": 0.95,
       "summary": {
         "name": "include_ours",
         "init_from": null,
         "seed": 42,
-        "git_commit": "306627eed184fef158df97c4940e6a84c5f921e6",
+        "git_commit": "6c1eacb99ce05c9d234ffa8c1e9790f95a81c556",
         "device": "cpu",
         "signer_independent": false,
         "n": {
-          "train": 770,
-          "val": 135,
-          "test": 150
+          "train": 1140,
+          "val": 200,
+          "test": 228
         },
-        "num_classes": 57,
-        "best_val_top1": 0.9925925925925926,
-        "train_top1_at_best": 0.9831,
-        "overfit_gap": -0.0095,
+        "num_classes": 83,
+        "best_val_top1": 1.0,
+        "train_top1_at_best": 0.9632,
+        "overfit_gap": -0.0368,
         "test": {
-          "loss": 0.17306570132573446,
-          "top1": 0.96,
+          "loss": 0.24380603694079214,
+          "top1": 0.9385964912280702,
           "top5": 1.0
         }
       },
       "confusions": [
         [
-          "house",
-          "hello",
+          "school",
+          "monday",
           2
         ],
         [
@@ -50,8 +50,23 @@
           1
         ],
         [
-          "time",
-          "hour",
+          "week",
+          "year",
+          1
+        ],
+        [
+          "year",
+          "monday",
+          1
+        ],
+        [
+          "minute",
+          "second",
+          1
+        ],
+        [
+          "second",
+          "evening",
           1
         ],
         [
@@ -60,144 +75,159 @@
           1
         ],
         [
-          "school",
-          "month",
+          "son",
+          "daughter",
+          1
+        ],
+        [
+          "man",
+          "friday",
+          1
+        ],
+        [
+          "woman",
+          "mother",
           1
         ]
       ],
       "robustness": {
         "clean": {
-          "n": 150,
-          "top1": 0.96,
+          "n": 228,
+          "top1": 0.9385964912280702,
           "top1_ci95": [
-            0.915,
-            0.982
+            0.9,
+            0.963
           ],
           "top5": 1.0,
-          "macro_f1": 0.9574352548036759
+          "macro_f1": 0.9328456683878371
         },
         "noise_0.005": {
-          "n": 150,
-          "top1": 0.9466666666666667,
+          "n": 228,
+          "top1": 0.9298245614035088,
           "top1_ci95": [
-            0.898,
-            0.973
+            0.889,
+            0.956
           ],
           "top5": 1.0,
-          "macro_f1": 0.9432330827067669
+          "macro_f1": 0.9238955823293171
         },
         "noise_0.015": {
-          "n": 150,
-          "top1": 0.92,
+          "n": 228,
+          "top1": 0.8771929824561403,
           "top1_ci95": [
-            0.865,
-            0.954
+            0.828,
+            0.914
           ],
-          "top5": 0.9933333333333333,
-          "macro_f1": 0.9111528822055137
+          "top5": 0.9868421052631579,
+          "macro_f1": 0.8639127940332758
         },
         "half_frame_rate": {
-          "n": 150,
-          "top1": 0.96,
+          "n": 228,
+          "top1": 0.9166666666666666,
           "top1_ci95": [
-            0.915,
-            0.982
+            0.874,
+            0.946
           ],
           "top5": 1.0,
-          "macro_f1": 0.95843776106934
+          "macro_f1": 0.9063970166379804
         },
         "hands_lost_20pct": {
-          "n": 150,
-          "top1": 0.96,
+          "n": 228,
+          "top1": 0.9298245614035088,
           "top1_ci95": [
-            0.915,
-            0.982
+            0.889,
+            0.956
           ],
           "top5": 1.0,
-          "macro_f1": 0.9562656641604009
+          "macro_f1": 0.9225760183591508
         },
         "further_away_x0.6": {
-          "n": 150,
-          "top1": 0.96,
+          "n": 228,
+          "top1": 0.9385964912280702,
           "top1_ci95": [
-            0.915,
-            0.982
+            0.9,
+            0.963
           ],
           "top5": 1.0,
-          "macro_f1": 0.9574352548036759
+          "macro_f1": 0.9328456683878371
         },
         "hips_hidden": {
-          "n": 150,
-          "top1": 0.9666666666666667,
+          "n": 228,
+          "top1": 0.9385964912280702,
           "top1_ci95": [
-            0.924,
-            0.986
+            0.9,
+            0.963
           ],
           "top5": 1.0,
-          "macro_f1": 0.9667919799498748
+          "macro_f1": 0.9328456683878371
         },
         "sitting_close": {
-          "n": 150,
-          "top1": 0.9533333333333334,
+          "n": 228,
+          "top1": 0.9254385964912281,
           "top1_ci95": [
-            0.907,
-            0.977
+            0.884,
+            0.953
           ],
-          "top5": 1.0,
-          "macro_f1": 0.9517961570593149
+          "top5": 0.9956140350877193,
+          "macro_f1": 0.9112736660929432
         },
         "left_handed_signer": {
-          "n": 150,
-          "top1": 0.96,
+          "n": 228,
+          "top1": 0.9385964912280702,
           "top1_ci95": [
-            0.915,
-            0.982
+            0.9,
+            0.963
           ],
           "top5": 1.0,
-          "macro_f1": 0.9574352548036759
+          "macro_f1": 0.9328456683878371
         }
       },
       "group": "ours",
       "about": "Rotary Transformer, 4 layers, d192, augmentation, canonical hands",
-      "train_minutes": 5.8
+      "train_minutes": 10.8
     },
     "b1_bigru": {
-      "run": "runs/20261223-234235_include_b1_bigru",
+      "run": "runs/20261224-004947_include_b1_bigru",
       "test": {
-        "n": 150,
-        "top1": 0.9733333333333334,
+        "n": 228,
+        "top1": 0.9517543859649122,
         "top1_ci95": [
-          0.933,
-          0.99
+          0.916,
+          0.973
         ],
         "top5": 1.0,
-        "macro_f1": 0.9688387635756057
+        "macro_f1": 0.9501147446930579
       },
-      "params": 432249,
-      "latency_ms_1thread": 1.77,
+      "params": 437267,
+      "latency_ms_1thread": 1.76,
       "summary": {
         "name": "include_b1_bigru",
         "init_from": null,
         "seed": 42,
-        "git_commit": "306627eed184fef158df97c4940e6a84c5f921e6",
+        "git_commit": "6c1eacb99ce05c9d234ffa8c1e9790f95a81c556",
         "device": "cpu",
         "signer_independent": false,
         "n": {
-          "train": 770,
-          "val": 135,
-          "test": 150
+          "train": 1140,
+          "val": 200,
+          "test": 228
         },
-        "num_classes": 57,
+        "num_classes": 83,
         "best_val_top1": 1.0,
-        "train_top1_at_best": 0.9844,
-        "overfit_gap": -0.0156,
+        "train_top1_at_best": 0.9772,
+        "overfit_gap": -0.0228,
         "test": {
-          "loss": 0.2111943499247233,
-          "top1": 0.9733333333333334,
+          "loss": 0.2656321922938029,
+          "top1": 0.9517543859649122,
           "top5": 1.0
         }
       },
       "confusions": [
+        [
+          "good morning",
+          "office",
+          1
+        ],
         [
           "you",
           "i",
@@ -210,131 +240,156 @@
         ],
         [
           "school",
-          "month",
+          "monday",
           1
         ],
         [
           "school",
-          "monday",
+          "month",
+          1
+        ],
+        [
+          "son",
+          "daughter",
+          1
+        ],
+        [
+          "parent",
+          "father",
+          1
+        ],
+        [
+          "brother",
+          "sister",
+          1
+        ],
+        [
+          "husband",
+          "wife",
+          1
+        ],
+        [
+          "girl",
+          "daughter",
           1
         ]
       ],
       "group": "baseline",
       "about": "B1: BiGRU",
-      "train_minutes": 2.9
+      "train_minutes": 5.9
     },
     "b2_cnn_gru": {
-      "run": "runs/20261223-234527_include_b2_cnn_gru",
+      "run": "runs/20261224-005501_include_b2_cnn_gru",
       "test": {
-        "n": 150,
-        "top1": 0.9666666666666667,
+        "n": 228,
+        "top1": 0.9736842105263158,
         "top1_ci95": [
-          0.924,
-          0.986
+          0.944,
+          0.988
         ],
         "top5": 1.0,
-        "macro_f1": 0.9646198830409357
+        "macro_f1": 0.9758749282845669
       },
-      "params": 801273,
-      "latency_ms_1thread": 2.0,
+      "params": 806291,
+      "latency_ms_1thread": 2.09,
       "summary": {
         "name": "include_b2_cnn_gru",
         "init_from": null,
         "seed": 42,
-        "git_commit": "306627eed184fef158df97c4940e6a84c5f921e6",
+        "git_commit": "6c1eacb99ce05c9d234ffa8c1e9790f95a81c556",
         "device": "cpu",
         "signer_independent": false,
         "n": {
-          "train": 770,
-          "val": 135,
-          "test": 150
+          "train": 1140,
+          "val": 200,
+          "test": 228
         },
-        "num_classes": 57,
-        "best_val_top1": 0.9925925925925926,
-        "train_top1_at_best": 0.9909,
-        "overfit_gap": -0.0017,
+        "num_classes": 83,
+        "best_val_top1": 0.985,
+        "train_top1_at_best": 0.9886,
+        "overfit_gap": 0.0036,
         "test": {
-          "loss": 0.20179848194122316,
-          "top1": 0.9666666666666667,
+          "loss": 0.22716272086427922,
+          "top1": 0.9736842105263158,
           "top5": 1.0
         }
       },
       "confusions": [
-        [
-          "school",
-          "month",
-          2
-        ],
         [
           "you",
           "i",
           1
         ],
         [
-          "you (plural)",
-          "i",
+          "son",
+          "daughter",
           1
         ],
         [
-          "second",
-          "evening",
+          "father",
+          "parent",
+          1
+        ],
+        [
+          "parent",
+          "father",
+          1
+        ],
+        [
+          "girl",
+          "daughter",
+          1
+        ],
+        [
+          "player",
+          "market",
           1
         ]
       ],
       "group": "baseline",
       "about": "B2: 1D-CNN + BiGRU",
-      "train_minutes": 15.7
+      "train_minutes": 25.3
     },
     "b3_plain_transformer": {
-      "run": "runs/20261223-234527_include_b3_plain_transformer",
+      "run": "runs/20261224-005509_include_b3_plain_transformer",
       "test": {
-        "n": 150,
-        "top1": 0.9266666666666666,
+        "n": 228,
+        "top1": 0.9605263157894737,
         "top1_ci95": [
-          0.873,
-          0.959
+          0.927,
+          0.979
         ],
         "top5": 1.0,
-        "macro_f1": 0.9147451963241438
+        "macro_f1": 0.9559380378657487
       },
-      "params": 1298553,
-      "latency_ms_1thread": 0.95,
+      "params": 1303571,
+      "latency_ms_1thread": 0.94,
       "summary": {
         "name": "include_b3_plain_transformer",
         "init_from": null,
         "seed": 42,
-        "git_commit": "306627eed184fef158df97c4940e6a84c5f921e6",
+        "git_commit": "6c1eacb99ce05c9d234ffa8c1e9790f95a81c556",
         "device": "cpu",
         "signer_independent": false,
         "n": {
-          "train": 770,
-          "val": 135,
-          "test": 150
+          "train": 1140,
+          "val": 200,
+          "test": 228
         },
-        "num_classes": 57,
-        "best_val_top1": 0.9851851851851852,
-        "train_top1_at_best": 0.9455,
-        "overfit_gap": -0.0397,
+        "num_classes": 83,
+        "best_val_top1": 0.995,
+        "train_top1_at_best": 0.9816,
+        "overfit_gap": -0.0134,
         "test": {
-          "loss": 0.2838891983032227,
-          "top1": 0.9266666666666666,
+          "loss": 0.1955780209156505,
+          "top1": 0.9605263157894737,
           "top5": 1.0
         }
       },
       "confusions": [
         [
-          "school",
-          "monday",
-          2
-        ],
-        [
-          "store or shop",
-          "street or road",
-          2
-        ],
-        [
-          "hello",
-          "afternoon",
+          "good morning",
+          "office",
           1
         ],
         [
@@ -343,13 +398,8 @@
           1
         ],
         [
-          "wednesday",
-          "week",
-          1
-        ],
-        [
-          "thursday",
-          "yesterday",
+          "year",
+          "school",
           1
         ],
         [
@@ -365,47 +415,62 @@
         [
           "restaurant",
           "minute",
+          1
+        ],
+        [
+          "woman",
+          "mother",
+          1
+        ],
+        [
+          "girl",
+          "daughter",
+          1
+        ],
+        [
+          "player",
+          "alright",
           1
         ]
       ],
       "group": "baseline",
       "about": "B3: Transformer with learned absolute positions",
-      "train_minutes": 6.0
+      "train_minutes": 11.4
     },
     "no_augment": {
-      "run": "runs/20261223-234527_include_no_augment",
+      "run": "runs/20261224-005513_include_no_augment",
       "test": {
-        "n": 150,
-        "top1": 0.9733333333333334,
+        "n": 228,
+        "top1": 0.9473684210526315,
         "top1_ci95": [
-          0.933,
-          0.99
+          0.91,
+          0.97
         ],
-        "top5": 1.0,
-        "macro_f1": 0.96984126984127
+        "top5": 0.9956140350877193,
+        "macro_f1": 0.9458405048766495
       },
-      "params": 1286265,
+      "params": 1291283,
       "latency_ms_1thread": 0.96,
       "summary": {
         "name": "include_no_augment",
         "init_from": null,
         "seed": 42,
-        "git_commit": "306627eed184fef158df97c4940e6a84c5f921e6",
+        "git_commit": "6c1eacb99ce05c9d234ffa8c1e9790f95a81c556",
         "device": "cpu",
         "signer_independent": false,
         "n": {
-          "train": 770,
-          "val": 135,
-          "test": 150
+          "train": 1140,
+          "val": 200,
+          "test": 228
         },
-        "num_classes": 57,
-        "best_val_top1": 0.9703703703703703,
+        "num_classes": 83,
+        "best_val_top1": 0.97,
         "train_top1_at_best": 1.0,
-        "overfit_gap": 0.0296,
+        "overfit_gap": 0.03,
         "test": {
-          "loss": 0.22369959672292072,
-          "top1": 0.9733333333333334,
-          "top5": 1.0
+          "loss": 0.3044018421256751,
+          "top1": 0.9473684210526315,
+          "top5": 0.9956140350877193
         }
       },
       "confusions": [
@@ -416,7 +481,104 @@
         ],
         [
           "week",
-          "bank",
+          "ground",
+          1
+        ],
+        [
+          "year",
+          "monday",
+          1
+        ],
+        [
+          "park",
+          "library",
+          1
+        ],
+        [
+          "store or shop",
+          "market",
+          1
+        ],
+        [
+          "son",
+          "daughter",
+          1
+        ],
+        [
+          "parent",
+          "father",
+          1
+        ],
+        [
+          "husband",
+          "wife",
+          1
+        ],
+        [
+          "king",
+          "queen",
+          1
+        ],
+        [
+          "president",
+          "month",
+          1
+        ]
+      ],
+      "group": "ablation",
+      "about": "no augmentation",
+      "train_minutes": 10.4
+    },
+    "no_face": {
+      "run": "runs/20261224-005541_include_no_face",
+      "test": {
+        "n": 228,
+        "top1": 0.9605263157894737,
+        "top1_ci95": [
+          0.927,
+          0.979
+        ],
+        "top5": 1.0,
+        "macro_f1": 0.9568559954102123
+      },
+      "params": 1291283,
+      "latency_ms_1thread": 0.96,
+      "summary": {
+        "name": "include_no_face",
+        "init_from": null,
+        "seed": 42,
+        "git_commit": "6c1eacb99ce05c9d234ffa8c1e9790f95a81c556",
+        "device": "cpu",
+        "signer_independent": false,
+        "n": {
+          "train": 1140,
+          "val": 200,
+          "test": 228
+        },
+        "num_classes": 83,
+        "best_val_top1": 0.985,
+        "train_top1_at_best": 0.9746,
+        "overfit_gap": -0.0104,
+        "test": {
+          "loss": 0.1787988972245601,
+          "top1": 0.9605263157894737,
+          "top5": 1.0
+        }
+      },
+      "confusions": [
+        [
+          "school",
+          "monday",
+          2
+        ],
+        [
+          "you",
+          "woman",
+          1
+        ],
+        [
+          "minute",
+          "second",
           1
         ],
         [
@@ -425,116 +587,64 @@
           1
         ],
         [
-          "university",
-          "second",
-          1
-        ]
-      ],
-      "group": "ablation",
-      "about": "no augmentation",
-      "train_minutes": 5.9
-    },
-    "no_face": {
-      "run": "runs/20261223-234531_include_no_face",
-      "test": {
-        "n": 150,
-        "top1": 0.9666666666666667,
-        "top1_ci95": [
-          0.924,
-          0.986
-        ],
-        "top5": 1.0,
-        "macro_f1": 0.9635756056808689
-      },
-      "params": 1286265,
-      "latency_ms_1thread": 0.96,
-      "summary": {
-        "name": "include_no_face",
-        "init_from": null,
-        "seed": 42,
-        "git_commit": "306627eed184fef158df97c4940e6a84c5f921e6",
-        "device": "cpu",
-        "signer_independent": false,
-        "n": {
-          "train": 770,
-          "val": 135,
-          "test": 150
-        },
-        "num_classes": 57,
-        "best_val_top1": 0.9925925925925926,
-        "train_top1_at_best": 0.9792,
-        "overfit_gap": -0.0134,
-        "test": {
-          "loss": 0.15583290894826254,
-          "top1": 0.9666666666666667,
-          "top5": 1.0
-        }
-      },
-      "confusions": [
-        [
-          "pleased",
-          "morning",
+          "india",
+          "queen",
           1
         ],
         [
-          "you",
-          "i",
+          "brother",
+          "sister",
           1
         ],
         [
-          "time",
-          "hour",
+          "girl",
+          "daughter",
           1
         ],
         [
-          "restaurant",
-          "minute",
-          1
-        ],
-        [
-          "school",
-          "month",
+          "player",
+          "alright",
           1
         ]
       ],
       "group": "ablation",
       "about": "face points removed",
-      "train_minutes": 7.3
+      "train_minutes": 12.2
     },
     "no_pose": {
-      "run": "runs/20261223-235125_include_no_pose",
+      "run": "runs/20261224-010541_include_no_pose",
       "test": {
-        "n": 150,
-        "top1": 0.96,
+        "n": 228,
+        "top1": 0.9254385964912281,
         "top1_ci95": [
-          0.915,
-          0.982
+          0.884,
+          0.953
         ],
-        "top5": 1.0,
-        "macro_f1": 0.9536340852130325
+        "top5": 0.9956140350877193,
+        "macro_f1": 0.9206253585771659
       },
-      "params": 1286265,
-      "latency_ms_1thread": 0.96,
+      "params": 1291283,
+      "latency_ms_1thread": 0.95,
       "summary": {
         "name": "include_no_pose",
         "init_from": null,
         "seed": 42,
-        "git_commit": "306627eed184fef158df97c4940e6a84c5f921e6",
+        "git_commit": "6c1eacb99ce05c9d234ffa8c1e9790f95a81c556",
         "device": "cpu",
         "signer_independent": false,
         "n": {
-          "train": 770,
-          "val": 135,
-          "test": 150
+          "train": 1140,
+          "val": 200,
+          "test": 228
         },
-        "num_classes": 57,
-        "best_val_top1": 0.9703703703703703,
-        "train_top1_at_best": 0.9636,
-        "overfit_gap": -0.0067,
+        "num_classes": 83,
+        "best_val_top1": 0.985,
+        "train_top1_at_best": 0.9579,
+        "overfit_gap": -0.0271,
         "test": {
-          "loss": 0.25654021581013997,
-          "top1": 0.96,
-          "top5": 1.0
+          "loss": 0.29971021204663995,
+          "top1": 0.9254385964912281,
+          "top5": 0.9956140350877193
         }
       },
       "confusions": [
@@ -544,133 +654,14 @@
           2
         ],
         [
-          "pleased",
-          "morning",
-          1
-        ],
-        [
-          "she",
-          "you (plural)",
-          1
-        ],
-        [
-          "yesterday",
-          "saturday",
-          1
-        ],
-        [
-          "minute",
-          "second",
-          1
-        ]
-      ],
-      "group": "ablation",
-      "about": "body points removed",
-      "train_minutes": 6.8
-    },
-    "no_canonical": {
-      "run": "runs/20261223-235132_include_no_canonical",
-      "test": {
-        "n": 150,
-        "top1": 0.9666666666666667,
-        "top1_ci95": [
-          0.924,
-          0.986
-        ],
-        "top5": 1.0,
-        "macro_f1": 0.9644527986633249
-      },
-      "params": 1286265,
-      "latency_ms_1thread": 0.96,
-      "summary": {
-        "name": "include_no_canonical",
-        "init_from": null,
-        "seed": 42,
-        "git_commit": "306627eed184fef158df97c4940e6a84c5f921e6",
-        "device": "cpu",
-        "signer_independent": false,
-        "n": {
-          "train": 770,
-          "val": 135,
-          "test": 150
-        },
-        "num_classes": 57,
-        "best_val_top1": 0.9851851851851852,
-        "train_top1_at_best": 0.9532,
-        "overfit_gap": -0.0319,
-        "test": {
-          "loss": 0.1931627599398295,
-          "top1": 0.9666666666666667,
-          "top5": 1.0
-        }
-      },
-      "confusions": [
-        [
-          "house",
-          "hello",
+          "husband",
+          "wife",
           2
         ],
         [
-          "you",
+          "tomorrow",
           "i",
           1
-        ],
-        [
-          "minute",
-          "second",
-          1
-        ],
-        [
-          "school",
-          "monday",
-          1
-        ]
-      ],
-      "group": "ablation",
-      "about": "left-handed signers not mirrored",
-      "train_minutes": 6.2
-    },
-    "small": {
-      "run": "runs/20261223-235255_include_small",
-      "test": {
-        "n": 150,
-        "top1": 0.9666666666666667,
-        "top1_ci95": [
-          0.924,
-          0.986
-        ],
-        "top5": 1.0,
-        "macro_f1": 0.9590643274853802
-      },
-      "params": 198681,
-      "latency_ms_1thread": 0.37,
-      "summary": {
-        "name": "include_small",
-        "init_from": null,
-        "seed": 42,
-        "git_commit": "306627eed184fef158df97c4940e6a84c5f921e6",
-        "device": "cpu",
-        "signer_independent": false,
-        "n": {
-          "train": 770,
-          "val": 135,
-          "test": 150
-        },
-        "num_classes": 57,
-        "best_val_top1": 0.9851851851851852,
-        "train_top1_at_best": 0.9662,
-        "overfit_gap": -0.019,
-        "test": {
-          "loss": 0.20017898400624592,
-          "top1": 0.9666666666666667,
-          "top5": 1.0
-        }
-      },
-      "confusions": [
-        [
-          "school",
-          "month",
-          2
         ],
         [
           "year",
@@ -686,11 +677,215 @@
           "time",
           "today",
           1
+        ],
+        [
+          "son",
+          "daughter",
+          1
+        ],
+        [
+          "mother",
+          "girl",
+          1
+        ],
+        [
+          "parent",
+          "father",
+          1
+        ],
+        [
+          "man",
+          "friday",
+          1
+        ]
+      ],
+      "group": "ablation",
+      "about": "body points removed",
+      "train_minutes": 10.7
+    },
+    "no_canonical": {
+      "run": "runs/20261224-010638_include_no_canonical",
+      "test": {
+        "n": 228,
+        "top1": 0.9517543859649122,
+        "top1_ci95": [
+          0.916,
+          0.973
+        ],
+        "top5": 0.9956140350877193,
+        "macro_f1": 0.9496557659208261
+      },
+      "params": 1291283,
+      "latency_ms_1thread": 0.96,
+      "summary": {
+        "name": "include_no_canonical",
+        "init_from": null,
+        "seed": 42,
+        "git_commit": "6c1eacb99ce05c9d234ffa8c1e9790f95a81c556",
+        "device": "cpu",
+        "signer_independent": false,
+        "n": {
+          "train": 1140,
+          "val": 200,
+          "test": 228
+        },
+        "num_classes": 83,
+        "best_val_top1": 0.995,
+        "train_top1_at_best": 0.964,
+        "overfit_gap": -0.031,
+        "test": {
+          "loss": 0.20901060522648326,
+          "top1": 0.9517543859649122,
+          "top5": 0.9956140350877193
+        }
+      },
+      "confusions": [
+        [
+          "pleased",
+          "morning",
+          1
+        ],
+        [
+          "you",
+          "woman",
+          1
+        ],
+        [
+          "minute",
+          "second",
+          1
+        ],
+        [
+          "second",
+          "evening",
+          1
+        ],
+        [
+          "school",
+          "month",
+          1
+        ],
+        [
+          "son",
+          "daughter",
+          1
+        ],
+        [
+          "woman",
+          "mother",
+          1
+        ],
+        [
+          "brother",
+          "sister",
+          1
+        ],
+        [
+          "boy",
+          "son",
+          1
+        ],
+        [
+          "girl",
+          "daughter",
+          1
+        ]
+      ],
+      "group": "ablation",
+      "about": "left-handed signers not mirrored",
+      "train_minutes": 9.8
+    },
+    "small": {
+      "run": "runs/20261224-010754_include_small",
+      "test": {
+        "n": 228,
+        "top1": 0.9473684210526315,
+        "top1_ci95": [
+          0.91,
+          0.97
+        ],
+        "top5": 1.0,
+        "macro_f1": 0.9434882386689616
+      },
+      "params": 201203,
+      "latency_ms_1thread": 0.38,
+      "summary": {
+        "name": "include_small",
+        "init_from": null,
+        "seed": 42,
+        "git_commit": "6c1eacb99ce05c9d234ffa8c1e9790f95a81c556",
+        "device": "cpu",
+        "signer_independent": false,
+        "n": {
+          "train": 1140,
+          "val": 200,
+          "test": 228
+        },
+        "num_classes": 83,
+        "best_val_top1": 0.985,
+        "train_top1_at_best": 0.9675,
+        "overfit_gap": -0.0175,
+        "test": {
+          "loss": 0.2269927461942037,
+          "top1": 0.9473684210526315,
+          "top5": 1.0
+        }
+      },
+      "confusions": [
+        [
+          "thursday",
+          "minute",
+          1
+        ],
+        [
+          "year",
+          "school",
+          1
+        ],
+        [
+          "second",
+          "evening",
+          1
+        ],
+        [
+          "restaurant",
+          "minute",
+          1
+        ],
+        [
+          "woman",
+          "you",
+          1
+        ],
+        [
+          "sister",
+          "brother",
+          1
+        ],
+        [
+          "husband",
+          "wife",
+          1
+        ],
+        [
+          "wife",
+          "husband",
+          1
+        ],
+        [
+          "boy",
+          "son",
+          1
+        ],
+        [
+          "girl",
+          "boy",
+          1
         ]
       ],
       "group": "ablation",
       "about": "2 layers, d96",
-      "train_minutes": 2.8
+      "train_minutes": 4.7
     }
   }
 }
