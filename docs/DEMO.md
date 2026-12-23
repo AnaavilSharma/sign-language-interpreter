@@ -17,7 +17,7 @@
 | 1:40 | Signer | Signs THANK YOU | "Thank you." is spoken |
 | 2:00 | Presenter | Clicks a wrong sign to show the correction list | Correction is stored for the admin page |
 | 2:20 | Presenter | Results: `docs/EVALUATION.md` main table and robustness table | |
-| 2:45 | Presenter | Limits: 9 ISL signs so far, split by clip, not signer-independent; not universal | |
+| 2:45 | Presenter | Limits: 38 ISL signs so far, split by clip, not signer-independent; not universal | |
 
 ## If something fails
 - No camera: show the typed-reply path (type in "or type a reply") and the evaluation tables.
@@ -26,6 +26,10 @@
 - Fallback video: not recorded yet. Record the screen during a rehearsal (QuickTime > New
   Screen Recording) and keep it on the desktop.
 
-## Vocabulary that works today (ISL, INCLUDE Greetings)
-alright, good afternoon, good evening, good morning, good night, hello, how are you, pleased,
-thank you.
+## Vocabulary that works today (ISL, INCLUDE Greetings, Pronouns, Days and Time)
+afternoon, alright, evening, friday, good afternoon, good evening, good morning, good night, he,
+hello, hour, how are you, i, it, minute, monday, month, morning, night, pleased, saturday,
+second, she, sunday, thank you, they, thursday, time, today, tomorrow, tuesday, we, wednesday,
+week, year, yesterday, you, you (plural).
+
+Weakest: minute, second and time are the easiest to confuse; avoid them in the demo.

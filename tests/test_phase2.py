@@ -190,3 +190,23 @@ def test_split_without_test_list_falls_back_to_stratified(tmp_path) -> None:
     test = _match_test_list(ss, [str(tmp_path / "missing*test*.csv")])
     assert {p.split("/")[1] for p in test} == {"hello", "thanks"}
     assert len(test) == 6
+
+
+def test_adding_signs_never_moves_an_old_clip() -> None:
+    from data.manifest import Sample
+    from data.splits import clip_split, extend_clip_split, stratified_test
+
+    ss = [
+        Sample(f"{g}{i}", f"c/{g}/{i}.npz", "isl", g, "unknown", "x", "y", 9)
+        for g in ("hello", "thanks", "again")
+        for i in range(20)
+    ]
+    first = [s for s in ss if s.gloss != "again" and s.path != "c/hello/19.npz"]
+    old = clip_split(first, stratified_test(first))
+    new = extend_clip_split(old, ss)
+    for k in ("train", "val", "test"):
+        assert set(old[k]) <= set(new[k])
+    assert "c/hello/19.npz" in new["train"]  # late clip of a known sign
+    assert sum("again" in p for p in new["test"]) == 3
+    assert len({*new["train"], *new["val"], *new["test"]}) == 60
+    assert sum(len(new[k]) for k in ("train", "val", "test")) == 60

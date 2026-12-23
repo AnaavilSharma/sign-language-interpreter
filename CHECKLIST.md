@@ -22,12 +22,12 @@ Updated at the end of Phase 2, 2026-12-11.
 ## 3. Functional requirements
 | # | Requirement | Status | Where / note |
 |---|---|---|---|
-| 1 | Isolated ISL recognition, live, top 3 + confidence | Done (9 signs) | desktop demo and web app; INCLUDE Greetings model, 88.9% test top-1 by clip, also when seated (D31) |
+| 1 | Isolated ISL recognition, live, top 3 + confidence | Done (38 signs) | desktop demo and web app; INCLUDE Greetings, Pronouns, Days and Time: 95.7% test top-1 by clip, 93.5% seated close (D32) |
 | 1 | Isolated ASL | Waiting on data | `configs/experiment/asl_isolated.yaml`, `data/import_kaggle_asl.py` |
 | 2 | Continuous signing, CTC, auto boundaries | Partial | CTC head + stitched-sequence training + WER (`models/train_ctc.py`, D25); not yet in the live demo; no real continuous data |
 | 3 | Gloss to English/Hindi sentence | Partial | English done and checked (`inference/sentence.py`, D23); Hindi display-only, unreliable |
 | 4 | Offline speech output | Done (English) | Piper voice, system-voice fallback (`inference/tts.py`, D24); Hindi voice opt-in |
-| 5 | Reverse channel (speech/text to signs) | Done (9 ISL signs) | `inference/reverse.py`, skeleton player, letter cards for fingerspelling (D26); no real alphabet clips |
+| 5 | Reverse channel (speech/text to signs) | Done (38 ISL signs) | `inference/reverse.py`, skeleton player, letter cards for fingerspelling (D26); no real alphabet clips |
 | 6 | Fingerspelling heads | Done (code), not trained | ASL importer + CER trainer, ISL letter route (D27); Kaggle rate limit, no ISL alphabet data |
 | 7 | Language selection | Done | desktop `t` key and web selector; auto-detect stretch not started |
 | 8 | Conversation view, export | Done | web Interpreter is two-way; Download transcript saves a text file in the browser |
@@ -95,7 +95,7 @@ Updated at the end of Phase 2, 2026-12-11.
 | Signer-independent test only | Partial | `data/splits.py` enforces it where signer IDs exist; INCLUDE has none, so its split is by clip and labelled so everywhere (D19) |
 | Top-1, top-5 | Done | `models/train.py`, `models/export.py` |
 | Macro F1, per-class P/R, confusion, WER, CER, latency/FPS report | Partial | macro-F1, CIs, confusions, 1-thread latency in `models/evaluate_suite.py`; WER in `train_ctc`, CER in `train_fingerspell`; no per-class P/R table or live FPS report |
-| Ablations, robustness, error analysis, generated report | Done (9 ISL signs) | `python -m models.evaluate_suite --config configs/eval/include_suite.yaml` -> `docs/EVALUATION.md`; rerun when more INCLUDE categories land |
+| Ablations, robustness, error analysis, generated report | Done (38 ISL signs) | `python -m models.evaluate_suite --config configs/eval/include_suite.yaml` -> `docs/EVALUATION.md`; rerun when more INCLUDE categories land |
 
 ## 9-11. Backend, frontend, security
 | Requirement | Status | Where / note |

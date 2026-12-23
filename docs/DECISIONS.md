@@ -220,3 +220,13 @@ hidden) and 24/27 (4:3). Two fixes:
 Retrained model: 24/27 standing (was 26/27; inside the interval), 23/27 sitting close (was
 14/27); through the live path 23/27 and 21/27 (was 22/27 and 13/27). Deployed it, because a
 laptop user is the real case. The evaluation suite now also tests hips hidden and sitting close.
+
+## D32. 38 ISL signs; adding signs never moves an old clip between splits
+INCLUDE Pronouns and Days and Time joined Greetings: 38 signs, 479/84/93 train/val/test clips.
+`data/splits.py` now keeps an existing by-clip split and only splits the new signs. Before, adding
+a category reshuffled everything, so clips the old model trained on could land in the new test set.
+Test top-1 95.7% (89/93). On the original 27 Greetings test clips the new model gets 27 whole and
+24 as exactly one correct sign through the live path; the 9-sign model gets 24 and 21 with the
+same script. All 93 clips through the live path: 84 exactly right. Deployed. This is still by clip,
+not signer-independent. The BiGRU, CNN-GRU and plain Transformer baselines score 96.8-97.8%, inside the
+interval, so the test set still does not rank the encoders.

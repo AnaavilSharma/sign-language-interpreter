@@ -73,4 +73,5 @@ phrases:
   - come | tomorrow
   - phone | where
 # Label -> words to speak, where they differ.
-spoken: {}
+spoken:
+  you (plural): you all

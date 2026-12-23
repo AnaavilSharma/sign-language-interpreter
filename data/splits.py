@@ -90,6 +90,22 @@ def stratified_test(samples: list[Sample], frac: float = 0.15, seed: int = 0) ->
     return test
 
 
+def extend_clip_split(old: dict[str, object], samples: list[Sample]) -> dict[str, object]:
+    """Split only the signs `old` has not seen, so a clip never moves from train to test."""
+    known: set[str] = {p for k in ("train", "val", "test") for p in old[k]}  # type: ignore[attr-defined]
+    seen = {s.gloss for s in samples if s.path in known}
+    new = [s for s in samples if s.gloss not in seen]
+    add = clip_split(new, stratified_test(new))
+    out = dict(old)
+    for k in ("train", "val", "test"):
+        out[k] = sorted([*old[k], *add[k]])  # type: ignore[misc]
+    # Late clips of a known sign only ever go to training.
+    out["train"] = sorted(
+        [*out["train"], *(s.path for s in samples if s.gloss in seen and s.path not in known)]  # type: ignore[misc]
+    )
+    return out
+
+
 def apply_split(samples: list[Sample], split: dict[str, object], part: str) -> list[Sample]:
     keep = set(split[part])  # type: ignore[call-overload]
     if split.get("by") == "clip":
@@ -112,7 +128,11 @@ def main() -> None:
     if len({s.signer_id for s in samples} - {"unknown"}) >= 3 or not a.test_list:
         split = make_split(samples, a.seed)
     else:
-        split = clip_split(samples, _match_test_list(samples, a.test_list), a.seed)
+        old = json.loads(Path(a.out).read_text()) if Path(a.out).exists() else {}
+        if old.get("by") == "clip":
+            split = extend_clip_split(old, samples)
+        else:
+            split = clip_split(samples, _match_test_list(samples, a.test_list), a.seed)
         print("WARNING: no signer IDs; split by clip, NOT signer-independent")
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps(split, indent=2) + "\n")
