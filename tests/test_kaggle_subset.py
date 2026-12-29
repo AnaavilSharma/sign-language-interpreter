@@ -1,3 +1,4 @@
+import socket
 from pathlib import Path
 
 import numpy as np
@@ -81,3 +82,11 @@ def test_fetch_waits_through_rate_limiting(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(dl.time, "sleep", lambda s: None)
     assert dl.fetch("ok", tmp_path).name == "x.parquet"
     assert len(calls) == 3
+
+
+def test_a_silent_server_times_out_instead_of_hanging(monkeypatch) -> None:
+    requests = pytest.importorskip("requests")  # comes with the kaggle client, not our own deps
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", requests.adapters.HTTPAdapter.send)
+    dl.limit_waits(0.2)
+    with socket.create_server(("127.0.0.1", 0)) as s, pytest.raises(requests.ReadTimeout):
+        requests.Session().get(f"http://127.0.0.1:{s.getsockname()[1]}", timeout=None)

@@ -51,6 +51,20 @@ def keep_selected(arr: np.ndarray) -> np.ndarray:
     return out
 
 
+def limit_waits(seconds: float = 60) -> None:
+    """Kaggle's client sets no timeout, so a connection that dies while the laptop sleeps hangs
+    the download for ever. With one, the request fails and `fetch` tries again."""
+    from requests.adapters import HTTPAdapter
+
+    send = HTTPAdapter.send
+
+    def send_with_timeout(self: Any, request: Any, *args: Any, **kw: Any) -> Any:
+        kw["timeout"] = kw.get("timeout") or seconds
+        return send(self, request, *args, **kw)
+
+    HTTPAdapter.send = send_with_timeout  # type: ignore[method-assign]
+
+
 def _api() -> Any:
     if not hasattr(_local, "api"):
         from kaggle.api.kaggle_api_extended import KaggleApi
@@ -98,6 +112,7 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=8)
     a = ap.parse_args()
     out, meta = Path(a.output), Path(a.meta)
+    limit_waits()
 
     if not (meta / "train.csv").exists():
         meta.mkdir(parents=True, exist_ok=True)
