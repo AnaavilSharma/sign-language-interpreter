@@ -3,7 +3,7 @@
 The model only rephrases: its output is parsed against a JSON schema and rejected if it adds a
 content word not traceable to a recognised sign, or drops too many signs. On rejection, timeout
 or any error the plain gloss text is used, so the conversation never stalls or crashes.
-Defaults to qwen2.5:1.5b (Apache 2.0): about 0.3-0.9 s per sentence on an M3 CPU/GPU.
+Defaults to qwen2.5:1.5b (Apache 2.0): about 0.2 s per sentence on an M3 CPU/GPU.
 """
 
 from __future__ import annotations
@@ -16,8 +16,8 @@ from dataclasses import dataclass
 
 SYSTEM = (
     "You turn sign language glosses (sign-by-sign words, sign language word order) into one "
-    "short, natural sentence in English and in Hindi (Devanagari). Keep the meaning of every "
-    "gloss. Add only small words such as is, the, a, my, your, है, का, में. Never add new "
+    "short, natural sentence in {langs}. Keep the meaning of every "
+    "gloss. Add only small words such as {small}. Never add new "
     "meaning. Questions end with '?'."
 )
 SHOTS = [
@@ -26,11 +26,6 @@ SHOTS = [
     ("i fever have", "I have a fever.", "मुझे बुखार है।"),
     ("doctor come when", "When will the doctor come?", "डॉक्टर कब आएंगे?"),
 ]
-SCHEMA = {
-    "type": "object",
-    "properties": {"english": {"type": "string"}, "hindi": {"type": "string"}},
-    "required": ["english", "hindi"],
-}
 # Words the model may add without a sign behind them.
 FUNCTION_WORDS = set(
     """a an the is are am was were be been will would can could do does did have has had
@@ -47,7 +42,7 @@ _DEVANAGARI = re.compile(r"^[ऀ-ॿ\s.,?!।]+$")
 @dataclass
 class Sentence:
     english: str
-    hindi: str | None  # None when the model's Hindi failed the script check
+    hindi: str | None  # None when off (the default) or when it failed the script check
     glosses: list[str]
     source: str  # "llm" or "fallback"
 
@@ -90,32 +85,43 @@ class SentenceBuilder:
         model: str = "qwen2.5:1.5b",
         url: str = "http://localhost:11434/api/chat",
         timeout: float = 2.0,
+        hindi: bool = False,  # opt-in: the 1.5B model's Hindi is often wrong (D37)
         transport: Callable[[str, dict, float], str] = _ollama,
     ) -> None:
         self.model, self.url, self.timeout, self.transport = model, url, timeout, transport
+        self.hindi = hindi
 
     def build(self, glosses: list[str]) -> Sentence:
         # Input sanitising: glosses come from our own label list, but never trust them blindly.
         glosses = [g.strip().lower() for g in glosses if _GLOSS_OK.match(g.strip().lower())][:20]
         if not glosses:
             return fallback([])
-        msgs = [{"role": "system", "content": SYSTEM}]
+        system = SYSTEM.format(
+            langs="English and in Hindi (Devanagari)" if self.hindi else "English",
+            small="is, the, a, my, your" + (", है, का, में" if self.hindi else ""),
+        )
+        keys = ["english", "hindi"] if self.hindi else ["english"]
+        msgs = [{"role": "system", "content": system}]
         for g, e, h in SHOTS:
             msgs.append({"role": "user", "content": g})
-            reply = json.dumps({"english": e, "hindi": h}, ensure_ascii=False)
+            reply = json.dumps(dict(zip(keys, (e, h), strict=False)), ensure_ascii=False)
             msgs.append({"role": "assistant", "content": reply})
         msgs.append({"role": "user", "content": " ".join(glosses)})
         body = {
             "model": self.model,
             "stream": False,
             "keep_alive": "30m",
-            "format": SCHEMA,
+            "format": {
+                "type": "object",
+                "properties": {k: {"type": "string"} for k in keys},
+                "required": keys,
+            },
             "options": {"temperature": 0},
             "messages": msgs,
         }
         try:
             out = json.loads(self.transport(self.url, body, self.timeout))
-            english, hindi = out["english"], out["hindi"]
+            english, hindi = out["english"], out["hindi"] if self.hindi else ""
             if not isinstance(english, str) or not isinstance(hindi, str):
                 return fallback(glosses)
         except Exception:  # timeout, server down, bad JSON: plain glosses, never a crash

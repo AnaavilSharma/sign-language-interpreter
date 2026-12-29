@@ -14,7 +14,7 @@ async function post<T>(url: string, body: unknown, token?: string): Promise<T> {
 export const api = {
   languages: (): Promise<Language[]> => fetch("/api/languages").then((r) => r.json()),
   sentence: (lang: string, words: string[]) =>
-    post<{ english: string; hindi: string | null; source: string }>("/api/sentence", { lang, words }),
+    post<{ english: string; source: string }>("/api/sentence", { lang, words }),
   reverse: (lang: string, text: string) =>
     post<{ plan: string[]; items: ReverseItem[] }>("/api/reverse", { lang, text }),
   feedback: (lang: string, predicted: string, correct: string, top3: string[]) =>

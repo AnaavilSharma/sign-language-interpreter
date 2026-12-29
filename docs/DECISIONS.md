@@ -303,3 +303,9 @@ sets the old signs are unchanged (281 of 285 whole). Unknown ASL signs that prod
 300 (was 17). The app path gives 220/228 whole; `card.json` says 219, from float16 rounding in the
 training loader. A single CNN-GRU gets 222/228 on test (97.4%, 94.4-98.8); the ensemble stays
 because the recipe was chosen by cross-validation, not by test score.
+
+## D37. Hindi sentences are off
+The 1.5B model wrote fluent but wrong Hindi ("My mother is in the hospital" became "in her church"),
+and no check catches that, so the web app and server no longer ask for or return Hindi. The desktop
+demo keeps `--hindi` as an opt-in for trying a better model. On 20 sign sequences the English-only
+prompt was accepted 10 times (11 with Hindi) and took 0.18 s on average (was 0.56 s).

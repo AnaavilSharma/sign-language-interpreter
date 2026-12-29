@@ -37,4 +37,4 @@ father, friend, girl, grandfather, grandmother, husband, king, man, mother, neig
 player, president, queen, sister, son, wife, woman.
 
 Weakest: minute, second, school, son, girl, parent, man, husband and player were missed or wrong
-in live tests; avoid them in the demo. Keep the Hindi line off screen: it is often wrong.
+in live tests; avoid them in the demo.

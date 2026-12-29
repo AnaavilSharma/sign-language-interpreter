@@ -169,7 +169,7 @@ def create_app(
     @app.post("/api/sentence")
     def sentence(body: SentenceIn) -> dict:
         s = llm.build(body.words)
-        return {"english": s.english, "hindi": s.hindi, "source": s.source}
+        return {"english": s.english, "source": s.source}
 
     @app.post("/api/speak")
     def speak(body: TextIn) -> Response:

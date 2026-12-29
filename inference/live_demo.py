@@ -103,7 +103,7 @@ def main() -> None:
         banner = "Not loaded: " + ", ".join(errors)
     checkers = {code: from_language_config(_lang_cfg(code), recs[code].clf.labels) for code in recs}
     sentence: list[str] = []
-    builder = SentenceBuilder(model=a.llm)
+    builder = SentenceBuilder(model=a.llm, hindi=a.hindi)
     threading.Thread(target=builder.warm_up, daemon=True).start()
     shown = {"sign": "", "hear": ""}  # written by worker threads, drawn by the video loop
     reply: list[np.ndarray] = []  # sign frames answering the hearing person, shown in a corner
@@ -111,7 +111,7 @@ def main() -> None:
 
     def finish(words: list[str]) -> None:  # runs off the video thread: LLM + speech
         s = builder.build(words)
-        shown["sign"] = s.english + (f"  |  {s.hindi}" if a.hindi and s.hindi else "")
+        shown["sign"] = s.english + (f"  |  {s.hindi}" if s.hindi else "")
         log.info("glosses=%s sentence=%r source=%s hindi=%r", words, s.english, s.source, s.hindi)
         if not a.no_speech:
             speak(s.english)

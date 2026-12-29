@@ -19,7 +19,6 @@ export function Interpreter({ kiosk = false }: { kiosk?: boolean }) {
   const [top3, setTop3] = useState<Top>([]);
   const [words, setWords] = useState<Word[]>([]);
   const [sentence, setSentence] = useState("");
-  const [hindi, setHindi] = useState<string | null>(null);
   const [heard, setHeard] = useState("");
   const [reply, setReply] = useState<ReverseItem[]>([]);
   const [typed, setTyped] = useState("");
@@ -87,7 +86,6 @@ export function Interpreter({ kiosk = false }: { kiosk?: boolean }) {
           const ws_ = pending.current.splice(0);
           api.sentence(lang, ws_).then((s) => {
             setSentence(s.english);
-            setHindi(s.hindi);
             note("Signer", s.english);
             if (voiceOn) api.speak(s.english);
           }).catch(() => setSentence(ws_.join(" ")));
@@ -166,7 +164,7 @@ export function Interpreter({ kiosk = false }: { kiosk?: boolean }) {
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={voiceOn} onChange={(e) => setVoiceOn(e.target.checked)} /> Speak sentences
           </label>
-          <button className="rounded bg-neutral-800 px-3 py-2" onClick={() => { setWords([]); setSentence(""); setHindi(null); setLog([]); }}>Clear</button>
+          <button className="rounded bg-neutral-800 px-3 py-2" onClick={() => { setWords([]); setSentence(""); setLog([]); }}>Clear</button>
           {log.length > 0 && (
             <button className="rounded bg-neutral-800 px-3 py-2" onClick={() => {
               const a = document.createElement("a");
@@ -216,7 +214,6 @@ export function Interpreter({ kiosk = false }: { kiosk?: boolean }) {
         <div>
           <h2 className="text-sm uppercase tracking-wide text-neutral-400">Sentence</h2>
           <p className={`${big} font-semibold text-emerald-300`} aria-live="assertive">{sentence || "..."}</p>
-          {hindi && <p className="text-neutral-300"><span lang="hi">{hindi}</span> <span className="text-xs">(Hindi, experimental)</span></p>}
         </div>
         <div className="space-y-2 rounded-xl bg-neutral-900 p-3">
           <h2 className="text-sm uppercase tracking-wide text-neutral-400">Reply to the signer</h2>

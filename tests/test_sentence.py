@@ -27,11 +27,14 @@ def test_faithful_accepts_rephrasing_and_rejects_invented_content() -> None:
 
 def test_builder_uses_llm_when_valid_and_falls_back_otherwise() -> None:
     ok = json.dumps({"english": "Where is the toilet?", "hindi": "शौचालय कहाँ है?"})
-    s = SentenceBuilder(transport=fake(ok)).build(["where", "toilet"])
+    s = SentenceBuilder(transport=fake(ok), hindi=True).build(["where", "toilet"])
     assert (s.english, s.hindi, s.source) == ("Where is the toilet?", "शौचालय कहाँ है?", "llm")
 
     mixed = json.dumps({"english": "Where is the medicine?", "hindi": "मedicine कहाँ है?"})
-    assert SentenceBuilder(transport=fake(mixed)).build(["medicine", "where"]).hindi is None
+    assert (
+        SentenceBuilder(transport=fake(mixed), hindi=True).build(["medicine", "where"]).hindi
+        is None
+    )
 
     bad = json.dumps({"english": "The doctor will come again tomorrow.", "hindi": "x"})
     s = SentenceBuilder(transport=fake(bad)).build(["tomorrow", "come", "again"])
@@ -39,6 +42,18 @@ def test_builder_uses_llm_when_valid_and_falls_back_otherwise() -> None:
 
     for broken in [TimeoutError("slow"), "not json", json.dumps({"english": 3, "hindi": ""})]:
         assert SentenceBuilder(transport=fake(broken)).build(["hello"]).source == "fallback"
+
+
+def test_hindi_is_off_by_default() -> None:
+    seen = {}
+
+    def t(url, body, timeout):
+        seen["body"] = json.dumps(body, ensure_ascii=False)
+        return json.dumps({"english": "Where is the toilet?", "hindi": "शौचालय कहाँ है?"})
+
+    s = SentenceBuilder(transport=t).build(["where", "toilet"])
+    assert (s.english, s.hindi, s.source) == ("Where is the toilet?", None, "llm")
+    assert "hindi" not in seen["body"].lower() and "है" not in seen["body"]
 
 
 def test_input_is_sanitised() -> None:

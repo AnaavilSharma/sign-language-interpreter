@@ -119,7 +119,7 @@ bullets(
         "80% on an ASL isolated-sign set split by signer.",
         "Recognise continuous signing as a gloss sequence (word error rate reported) and "
         "fingerspelled names (character error rate reported).",
-        "Turn recognised glosses into grammatical English and Hindi sentences without inventing "
+        "Turn recognised glosses into grammatical English sentences (Hindi later) without inventing "
         "signs, and speak them offline.",
         "Reverse channel: speech or text to a sequence of sign clips, with fingerspelling for "
         "unknown words.",
@@ -364,9 +364,9 @@ table(
         ],
         [
             "7. Language layer",
-            "Local LLM (Ollama) turns glosses into English/Hindi sentences under a "
+            "Local LLM (Ollama) turns glosses into English sentences under a "
             "strict JSON schema; it may reorder, add function words and inflect, but never add signs. "
-            "Qwen2.5 1.5B; a faithfulness check falls back to the raw glosses. faster-whisper "
+            "Qwen2.5 1.5B; a faithfulness check falls back to the raw glosses. Hindi was tested and turned off as unreliable. faster-whisper "
             "(speech to text) and Piper (text to speech), offline. (done)",
         ],
         [
@@ -531,7 +531,7 @@ p(
     "does not know, it shows a word for 11. Minute, second and school are the signs most "
     "often missed live, and son, girl and daughter can be confused. Tracking noise used to make the app pick the wrong dominant hand, because "
     "jitter counted as motion; the hand is now chosen by how far it strays from its usual "
-    "position. Sentence building takes 0.3-0.9 s and speech 0.45 s per sentence on CPU."
+    "position. Sentence building takes about 0.2 s and speech 0.45 s per sentence on an M3 laptop."
 )
 p(
     "Two findings from testing the first 9-sign model live (27 test clips) shaped this path. "

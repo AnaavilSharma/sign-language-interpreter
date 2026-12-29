@@ -25,7 +25,7 @@ Updated at the end of Phase 2, 2026-12-11.
 | 1 | Isolated ISL recognition, live, top 3 + confidence | Done (83 signs) | desktop demo and web app; INCLUDE Greetings, Pronouns, Days and Time, Places, People: 96.5% test top-1 by clip, 96.1% seated close (D33-D36) |
 | 1 | Isolated ASL | Waiting on data | `configs/experiment/asl_isolated.yaml`, `data/import_kaggle_asl.py` |
 | 2 | Continuous signing, CTC, auto boundaries | Partial | CTC head + stitched-sequence training + WER (`models/train_ctc.py`, D25); not yet in the live demo; no real continuous data |
-| 3 | Gloss to English/Hindi sentence | Partial | English done and checked (`inference/sentence.py`, D23); Hindi display-only, unreliable |
+| 3 | Gloss to English/Hindi sentence | Partial | English done and checked (`inference/sentence.py`, D23); Hindi turned off as unreliable (D37), opt-in with `--hindi` in the desktop demo |
 | 4 | Offline speech output | Done (English) | Piper voice, system-voice fallback (`inference/tts.py`, D24); Hindi voice opt-in |
 | 5 | Reverse channel (speech/text to signs) | Done (83 ISL signs) | `inference/reverse.py`, skeleton player, letter cards for fingerspelling (D26); no real alphabet clips |
 | 6 | Fingerspelling heads | Done (code), not trained | ASL importer + CER trainer, ISL letter route (D27); Kaggle rate limit, no ISL alphabet data |

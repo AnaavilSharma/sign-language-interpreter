@@ -19,7 +19,7 @@ export function About() {
         <li>Only the signs listed for each language are recognised. Similar signs can be confused; correct a
           wrong sign by clicking it.</li>
         <li>Sentences are written by a small local language model from the recognised signs. It is checked so it
-          cannot add signs, but it can still word things awkwardly. Hindi output is experimental.</li>
+          cannot add signs, but it can still word things awkwardly.</li>
         <li>Accuracy drops in poor light, with busy backgrounds and when hands leave the frame.</li>
         <li>Replies are shown as an animated skeleton of recorded signs; words without a sign are spelled out.</li>
       </ul>
